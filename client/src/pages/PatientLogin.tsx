@@ -16,6 +16,8 @@ import {
   ShieldCheck,
   Cloud,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import Logo from '../components/Logo.js';
 
 export const PatientLogin: React.FC = () => {
   const { login, user, isAuthenticated } = useAuth();
@@ -39,10 +41,13 @@ export const PatientLogin: React.FC = () => {
 
     try {
       await login(email, password);
+      toast.success('Welcome back!', { id: 'login-success' });
       const from = (location.state as any)?.from?.pathname;
       navigate(from || '/patient/dashboard', { replace: true });
     } catch (err: any) {
-      setError(err.message || 'Authentication failed. Please check your email and password.');
+      const msg = err.message || 'Authentication failed. Please check your email and password.';
+      setError(msg);
+      toast.error(msg, { id: 'login-error' });
     } finally {
       setIsSubmitting(false);
     }
@@ -63,18 +68,20 @@ export const PatientLogin: React.FC = () => {
           <div className="absolute -top-12 -right-12 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none animate-subtle-float" />
           <div className="absolute -bottom-16 -left-16 w-72 h-72 bg-river-800/20 rounded-full blur-3xl pointer-events-none" />
 
-          {/* Top Brand Tag */}
-          <div className="relative z-10 space-y-6">
+          {/* Top Brand Tag with Enhanced Logo */}
+          <div className="relative z-10 space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md text-xs font-medium text-white border border-white/20">
-              <Droplet className="w-3.5 h-3.5 fill-current text-sky-100" />
+              <Sparkles className="w-3.5 h-3.5 text-amber-200" />
               <span>Patient Health Portal</span>
             </div>
 
-            <div className="space-y-2">
-              <h1 className="text-2xl sm:text-3xl font-heading font-bold text-white tracking-tight leading-tight">
-                Hemocare Management System
-              </h1>
-              <p className="text-sky-100 text-sm font-normal max-w-sm">
+            <div className="space-y-2 pt-2">
+              <Logo
+                size={72}
+                titleClassName="!text-white text-2xl sm:text-3xl font-heading font-extrabold drop-shadow-sm"
+                subtitleClassName="!text-sky-100 text-xs sm:text-sm font-semibold"
+              />
+              <p className="text-sky-100 text-sm font-medium max-w-sm pt-2">
                 Your health, calmly managed.
               </p>
             </div>

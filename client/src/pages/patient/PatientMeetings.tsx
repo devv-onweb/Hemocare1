@@ -9,6 +9,7 @@ import {
   ExternalLink,
   AlertCircle,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
 import { Meeting, Doctor } from '../../types/index.js';
 
@@ -86,10 +87,13 @@ export const PatientMeetings: React.FC = () => {
 
       if (res.data?.success) {
         setIsBookModalOpen(false);
+        toast.success('Meeting scheduled');
         fetchMeetings();
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to book consultation.');
+      const msg = err.response?.data?.message || 'Failed to book consultation.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

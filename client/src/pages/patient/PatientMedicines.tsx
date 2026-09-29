@@ -15,6 +15,7 @@ import {
   ArrowRight,
   Package,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
 import { Medicine, CartItem } from '../../types/index.js';
 
@@ -135,10 +136,13 @@ export const PatientMedicines: React.FC = () => {
         setCart([]);
         localStorage.removeItem('hemocare_cart');
         setOrderSuccess('Your medicine order has been placed successfully!');
+        toast.success('Order placed successfully');
         setIsCartOpen(false);
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to place order.');
+      const msg = err.response?.data?.message || 'Failed to place order.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setOrdering(false);
     }

@@ -14,6 +14,7 @@ import {
   Send,
   X,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
 import { Doctor, DoctorMessage } from '../../types/index.js';
 import { useAuth } from '../../context/AuthContext.js';
@@ -118,12 +119,15 @@ export const PatientDoctors: React.FC = () => {
           type: 'success',
           text: `Consultation appointment with Dr. ${selectedDoctor.name} booked successfully!`,
         });
+        toast.success('Meeting scheduled');
       }
     } catch (err: any) {
+      const msg = err.response?.data?.message || 'Failed to schedule meeting.';
       setStatusNotice({
         type: 'error',
-        text: err.response?.data?.message || 'Failed to schedule meeting.',
+        text: msg,
       });
+      toast.error(msg);
     } finally {
       setSubmittingMeeting(false);
     }

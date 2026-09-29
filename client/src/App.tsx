@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.js';
 import { ThemeProvider } from './context/ThemeContext.js';
+import { Toaster } from 'react-hot-toast';
 import Navbar from './components/Navbar.js';
 import Footer from './components/Footer.js';
 import ProtectedRoute from './components/ProtectedRoute.js';
@@ -91,8 +92,35 @@ const AppContent: React.FC = () => {
       {/* Global Organization Footer */}
       <Footer />
 
-      {/* Global AI Chatbot Widget */}
-      <ChatbotWidget />
+      {/* Global Toast Notifications */}
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 3500,
+          style: {
+            background: '#ffffff',
+            color: '#0f172a',
+            fontSize: '13px',
+            fontWeight: 500,
+            borderRadius: '16px',
+            padding: '12px 18px',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+            border: '1px solid #e0f2fe',
+          },
+          success: {
+            iconTheme: {
+              primary: '#0ea5e9',
+              secondary: '#ffffff',
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: '#e11d48',
+              secondary: '#ffffff',
+            },
+          },
+        }}
+      />
     </div>
   );
 };

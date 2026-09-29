@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import toast from 'react-hot-toast';
 import axiosClient, { TOKEN_KEY, USER_KEY } from '../api/axiosClient.js';
 import { User, Role, BloodGroup, AuthResponse, UserProfile } from '../types/index.js';
 
@@ -474,6 +475,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     localStorage.removeItem(USER_KEY);
     setToken(null);
     setUser(null);
+    toast.success('Signed out', { id: 'logout-success' });
     window.location.href = '/login';
   };
 

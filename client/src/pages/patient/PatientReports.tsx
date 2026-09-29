@@ -14,6 +14,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
 import { Report } from '../../types/index.js';
 
@@ -34,12 +35,17 @@ export const PatientReports: React.FC = () => {
   const fetchReports = async () => {
     try {
       setLoading(true);
-      const res = await axiosClient.get<{ success: boolean; reports: Report[] }>('/user/reports');
+      const res = await axiosClient.get<{ success: boolean; reports: Report[] }>('/patient/reports');
       if (res.data?.success) {
         setReports(res.data.reports || []);
       }
     } catch {
-      // Fallback
+      try {
+        const res = await axiosClient.get<{ success: boolean; reports: Report[] }>('/user/reports');
+        if (res.data?.success) {
+          setReports(res.data.reports || []);
+        }
+      } catch {}
     } finally {
       setLoading(false);
     }
@@ -63,11 +69,12 @@ export const PatientReports: React.FC = () => {
       setUploading(true);
       setError(null);
       const formData = new FormData();
+      formData.append('file', selectedFile);
       formData.append('report', selectedFile);
       formData.append('title', reportTitle || selectedFile.name);
 
       const res = await axiosClient.post<{ success: boolean; report: Report; message: string }>(
-        '/user/reports/upload',
+        '/patient/reports',
         formData,
         {
           headers: { 'Content-Type': 'multipart/form-data' },
@@ -75,13 +82,16 @@ export const PatientReports: React.FC = () => {
       );
 
       if (res.data?.success) {
-        setSuccess('Diagnostic report parsed and logged successfully with AI interpretation.');
+        setSuccess('Report uploaded successfully. Diagnostic AI summary generated.');
+        toast.success('Report uploaded successfully');
         setSelectedFile(null);
         setReportTitle('');
         fetchReports();
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to parse file. Please upload a clear PDF or image.');
+      const msg = err.response?.data?.message || 'Failed to parse file. Please upload a clear PDF or image.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setUploading(false);
     }

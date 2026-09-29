@@ -16,9 +16,11 @@ import {
   CheckCircle2,
   Sparkles,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import axiosClient from '../api/axiosClient.js';
 import { useAuth } from '../context/AuthContext.js';
 import { calculateBMI, formatBloodGroup } from '../types/index.js';
+import Logo from '../components/Logo.js';
 
 export const PatientRegister: React.FC = () => {
   const navigate = useNavigate();
@@ -47,6 +49,7 @@ export const PatientRegister: React.FC = () => {
   const [emergencyContact, setEmergencyContact] = useState('');
 
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const bmiData = calculateBMI(Number(weightKg) || null, Number(heightCm) || null);
@@ -68,11 +71,13 @@ export const PatientRegister: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
     setIsSubmitting(true);
 
     try {
       const payload = {
         name,
+        fullName: name,
         email,
         password,
         phone,
@@ -88,22 +93,29 @@ export const PatientRegister: React.FC = () => {
         emergencyContact,
       };
 
-      const res = await axiosClient.post<{ success: boolean; token: string; user: any }>(
+      const res = await axiosClient.post<{ success: boolean; token: string; user: any; message?: string }>(
         '/auth/register',
         payload
       );
 
-      if (res.data?.token) {
-        localStorage.setItem('token', res.data.token);
-        localStorage.setItem('user', JSON.stringify(res.data.user));
-        navigate('/patient/dashboard', { replace: true });
-        window.location.reload();
+      if (res.data?.success) {
+        const successMsg = 'Account created successfully! Redirecting to login...';
+        setSuccessMessage(successMsg);
+        toast.success(successMsg, { duration: 3000 });
+
+        setTimeout(() => {
+          navigate('/login', { replace: true });
+        }, 1500);
       } else {
-        await login(email, password);
-        navigate('/patient/dashboard', { replace: true });
+        throw new Error(res.data?.message || 'Registration was not successful.');
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Registration failed. Please check your information.');
+      const errorMsg =
+        err.response?.data?.message ||
+        err.message ||
+        'Registration failed. Please check your information and try again.';
+      setError(errorMsg);
+      toast.error(errorMsg, { duration: 4000 });
     } finally {
       setIsSubmitting(false);
     }
@@ -112,21 +124,23 @@ export const PatientRegister: React.FC = () => {
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-gradient-to-b from-sky-50 via-mist-50 to-white">
       <div className="w-full max-w-5xl bg-white rounded-3xl shadow-soft-lg border border-sky-100/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[600px]">
-        {/* LEFT COLUMN: Calm Presentation Banner */}
+        {/* LEFT COLUMN: Presentation Banner */}
         <div className="lg:col-span-5 bg-gradient-to-br from-sky-400 via-sky-500 to-river-700 p-8 sm:p-10 text-white flex flex-col justify-between relative overflow-hidden">
           <div className="absolute -top-12 -right-12 w-56 h-56 bg-white/10 rounded-full blur-2xl pointer-events-none" />
 
           <div className="relative z-10 space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md text-xs font-medium text-white">
-              <Droplet className="w-3.5 h-3.5 fill-current text-sky-100" />
+              <Sparkles className="w-3.5 h-3.5 text-amber-200" />
               <span>Patient Onboarding</span>
             </div>
 
-            <div className="space-y-1">
-              <h1 className="text-2xl font-heading font-bold text-white tracking-tight leading-tight">
-                Create Your Health Passport
-              </h1>
-              <p className="text-sky-100 text-xs font-normal">
+            <div className="space-y-2 pt-1">
+              <Logo
+                size={56}
+                titleClassName="!text-white text-xl sm:text-2xl font-heading font-extrabold"
+                subtitleClassName="!text-sky-100 text-xs font-semibold"
+              />
+              <p className="text-sky-100 text-xs font-normal pt-1">
                 Set up your profile to receive automated wellness telemetry and direct doctor bookings.
               </p>
             </div>
@@ -188,8 +202,17 @@ export const PatientRegister: React.FC = () => {
               <span className="text-xs text-ink-500 font-medium">Step {step} of 3</span>
             </div>
 
+            {/* Inline Success Alert Banner */}
+            {successMessage && (
+              <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2.5 font-medium animate-in fade-in duration-200">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+                <span>{successMessage}</span>
+              </div>
+            )}
+
+            {/* Inline Error Alert Banner */}
             {error && (
-              <div className="mb-4 p-3 rounded-card bg-rose-50 border border-rose-100 text-danger text-xs flex items-start gap-2">
+              <div className="mb-4 p-3 rounded-card bg-rose-50 border border-rose-100 text-danger text-xs flex items-start gap-2 animate-in fade-in duration-200">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>

@@ -11,6 +11,7 @@ import {
   User as UserIcon,
   Droplet,
 } from 'lucide-react';
+import Logo from './Logo.js';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
@@ -29,19 +30,9 @@ export const Navbar: React.FC = () => {
           {/* Logo & Brand */}
           <Link
             to={isAuthenticated ? '/patient/dashboard' : '/login'}
-            className="flex items-center gap-2.5 group"
+            className="flex items-center group transition-transform duration-200 hover:scale-[1.02]"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-river-600 flex items-center justify-center text-white shadow-soft transition-transform duration-200 group-hover:scale-105">
-              <Droplet className="w-5 h-5 fill-current" />
-            </div>
-            <div>
-              <span className="text-lg font-heading font-semibold text-ink-900 tracking-tight">
-                Hemocare
-              </span>
-              <span className="hidden sm:inline-block ml-1 text-xs font-medium text-ink-600">
-                Management System
-              </span>
-            </div>
+            <Logo size={36} />
           </Link>
 
           {/* Desktop Right Nav */}

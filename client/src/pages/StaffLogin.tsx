@@ -58,6 +58,9 @@ const TAB_DEMO_CREDENTIALS: Record<
   },
 };
 
+import toast from 'react-hot-toast';
+import Logo from '../components/Logo.js';
+
 export const StaffLogin: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -82,11 +85,14 @@ export const StaffLogin: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      const loggedUser = await login(email, password);
+      await login(email, password);
+      toast.success('Welcome back!', { id: 'staff-login-success' });
       const from = (location.state as any)?.from?.pathname;
       navigate(from || '/patient/dashboard', { replace: true });
     } catch (err: any) {
-      setError(err.message || 'Authentication failed. Please verify your credentials.');
+      const msg = err.message || 'Authentication failed. Please verify your credentials.';
+      setError(msg);
+      toast.error(msg, { id: 'staff-login-error' });
     } finally {
       setIsSubmitting(false);
     }
@@ -108,11 +114,13 @@ export const StaffLogin: React.FC = () => {
               <span>Back to Patient Portal</span>
             </Link>
 
-            <div className="space-y-1 pt-2">
-              <h1 className="text-2xl font-heading font-bold text-white tracking-tight leading-tight">
-                Staff & Clinical Access
-              </h1>
-              <p className="text-sky-100 text-xs font-normal">
+            <div className="space-y-2 pt-2">
+              <Logo
+                size={48}
+                titleClassName="!text-white text-xl sm:text-2xl font-heading font-extrabold"
+                subtitleClassName="!text-sky-100 text-xs font-semibold"
+              />
+              <p className="text-sky-100 text-xs font-normal pt-1">
                 Dedicated administration and hospital coordinator bay.
               </p>
             </div>

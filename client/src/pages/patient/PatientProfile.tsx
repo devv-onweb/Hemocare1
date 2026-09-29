@@ -11,6 +11,7 @@ import {
   Scale,
   Ruler,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.js';
 import { calculateBMI, formatBloodGroup } from '../../types/index.js';
@@ -103,13 +104,16 @@ export const PatientProfile: React.FC = () => {
           type: 'success',
           text: 'Patient profile and medical vitals updated successfully!',
         });
+        toast.success('Profile updated');
         if (refreshProfile) refreshProfile();
       }
     } catch (err: any) {
+      const msg = err.response?.data?.message || 'Failed to update patient profile.';
       setStatusNotice({
         type: 'error',
-        text: err.response?.data?.message || 'Failed to update patient profile.',
+        text: msg,
       });
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
