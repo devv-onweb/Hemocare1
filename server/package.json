@@ -12,7 +12,8 @@
     "postinstall": "prisma generate",
     "prisma:seed": "tsx prisma/seed.ts",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node dist/tests/patient.test.js && node dist/tests/BloodCareAIChatbot.test.js"
+    "test:smoke": "tsx src/tests/smoke.test.ts",
+    "test": "npm run build && node dist/tests/patient.test.js && node dist/tests/BloodCareAIChatbot.test.js && node dist/tests/smoke.test.js"
   },
   "dependencies": {
     "@prisma/client": "^6.4.1",

@@ -6,7 +6,7 @@ export const USER_KEY = 'hemocare_user';
 // Determine API Base URL dynamically from environment or default to /api
 const getApiBaseUrl = (): string => {
   const envUrl = import.meta.env.VITE_API_URL;
-  const fallback = 'https://hemocare-api.onrender.com';
+  const fallback = 'https://hemocare-6ivf.onrender.com';
   const base = (envUrl && typeof envUrl === 'string' && envUrl.trim().length > 0)
     ? envUrl.trim().replace(/\/+$/, '')
     : fallback;

@@ -17,14 +17,15 @@ import { calculateBMI, formatBloodGroup } from '../../types/index.js';
 
 export const PatientProfile: React.FC = () => {
   const { user, refreshProfile } = useAuth();
+  const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [statusNotice, setStatusNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Form State
   const [fullName, setFullName] = useState<string>('');
-  const [gender, setGender] = useState<string>('');
+  const [gender, setGender] = useState<string>('MALE');
   const [dob, setDob] = useState<string>('');
-  const [bloodGroup, setBloodGroup] = useState<string>('');
+  const [bloodGroup, setBloodGroup] = useState<string>('O_POS');
   const [weightKg, setWeightKg] = useState<number | string>('');
   const [heightCm, setHeightCm] = useState<number | string>('');
   const [city, setCity] = useState<string>('');
@@ -33,21 +34,45 @@ export const PatientProfile: React.FC = () => {
   const [conditions, setConditions] = useState<string>('');
   const [allergies, setAllergies] = useState<string>('');
 
-  useEffect(() => {
-    if (user) {
-      const p = user.profile;
-      setFullName(p?.full_name || user.name || '');
-      setGender(p?.gender || 'OTHER');
-      setDob(p?.dob ? p.dob.split('T')[0] : '');
-      setBloodGroup(p?.blood_group || user.blood_group || 'O_POS');
-      setWeightKg(p?.weight_kg || '');
-      setHeightCm(p?.height_cm || '');
-      setCity(p?.city || '');
-      setAddress(p?.address || '');
-      setEmergencyContact(p?.emergency_contact || '');
-      setConditions(p?.conditions || '');
-      setAllergies(p?.allergies || '');
+  const populateFromData = (userData: any) => {
+    if (!userData) return;
+    const p = userData.profile || {};
+    setFullName(p.full_name || p.fullName || userData.name || '');
+    if (p.gender) setGender(p.gender);
+    if (p.dob) {
+      setDob(typeof p.dob === 'string' ? p.dob.split('T')[0] : '');
     }
+    setBloodGroup(p.blood_group || p.bloodGroup || userData.blood_group || 'O_POS');
+    setWeightKg(p.weight_kg !== undefined && p.weight_kg !== null ? p.weight_kg : p.weightKg || '');
+    setHeightCm(p.height_cm !== undefined && p.height_cm !== null ? p.height_cm : p.heightCm || '');
+    setCity(p.city || '');
+    setAddress(p.address || '');
+    setEmergencyContact(p.emergency_contact || p.emergencyContact || '');
+    setConditions(p.conditions || '');
+    setAllergies(p.allergies || '');
+  };
+
+  useEffect(() => {
+    const fetchProfileData = async () => {
+      try {
+        setLoading(true);
+        const res = await axiosClient.get<{ success: boolean; user?: any; profile?: any }>('/patient/profile');
+        if (res.data?.success && (res.data.user || res.data.profile)) {
+          const profileData = res.data.user || { ...user, profile: res.data.profile };
+          populateFromData(profileData);
+        } else if (user) {
+          populateFromData(user);
+        }
+      } catch {
+        if (user) {
+          populateFromData(user);
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfileData();
   }, [user]);
 
   const bmiData = calculateBMI(Number(weightKg) || null, Number(heightCm) || null);
@@ -72,7 +97,7 @@ export const PatientProfile: React.FC = () => {
         allergies,
       };
 
-      const res = await axiosClient.put<{ success: boolean; message: string }>('/auth/profile', payload);
+      const res = await axiosClient.put<{ success: boolean; message: string }>('/patient/profile', payload);
       if (res.data?.success) {
         setStatusNotice({
           type: 'success',

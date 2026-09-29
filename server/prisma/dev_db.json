@@ -54,6 +54,61 @@
       "blood_group": "B_POS",
       "created_at": "2026-09-29T01:56:22.041Z",
       "updated_at": "2026-09-29T01:56:22.041Z"
+    },
+    {
+      "id": "5f7b7f18-0e18-47de-af60-e4e482ccc9f0",
+      "name": "Test Patient 1790695667506",
+      "email": "patient_1790695667506@example.com",
+      "password_hash": "$2a$10$zoQ6imBp5KE1ON2QC5KdxuWrduIessJLxbCxTtNZI1i07E.gl78p6",
+      "role": "PATIENT",
+      "phone": "+91-98765-43210",
+      "blood_group": "O_POS",
+      "created_at": "2026-09-29T15:27:47.618Z",
+      "updated_at": "2026-09-29T15:27:47.618Z"
+    },
+    {
+      "id": "e012455b-7dda-4cb4-a673-c8f64511e5a6",
+      "name": "Test Patient 1790695708039",
+      "email": "patient_1790695708039@example.com",
+      "password_hash": "$2a$10$PuMXFQU/wkUVsokxYzm1AumM02L2MjjMGeUgFAy/EvGizc9Sm/q3K",
+      "role": "PATIENT",
+      "phone": "+91-98765-43210",
+      "blood_group": "O_POS",
+      "created_at": "2026-09-29T15:28:28.146Z",
+      "updated_at": "2026-09-29T15:28:28.146Z"
+    },
+    {
+      "id": "d9b5325e-a24b-4a0c-96e3-401f40c941fd",
+      "name": "Aarav Test Patient",
+      "email": "patient.test.1790695737428@hemocare.org",
+      "password_hash": "$2a$10$j4fWJ4uJUe8HFln816LfN.X3Dr87FxAALW2R5hM8L5UrxG0d40LSi",
+      "role": "PATIENT",
+      "phone": "+91-98765-43210",
+      "blood_group": "O_POS",
+      "created_at": "2026-09-29T15:28:57.509Z",
+      "updated_at": "2026-09-29T15:28:57.509Z"
+    },
+    {
+      "id": "b16b90b8-4c72-493f-8d98-d4ba35737522",
+      "name": "Pooja Sharma",
+      "email": "pooja.bot.1790695737919@hemocare.org",
+      "password_hash": "hash123",
+      "role": "PATIENT",
+      "phone": null,
+      "blood_group": "B_POS",
+      "created_at": "2026-09-29T15:28:57.919Z",
+      "updated_at": "2026-09-29T15:28:57.919Z"
+    },
+    {
+      "id": "b1498ab0-34b0-4b6b-98e3-accd41a68833",
+      "name": "Test Patient 1790695738421",
+      "email": "patient_1790695738421@example.com",
+      "password_hash": "$2a$10$DtPButvpFZQkPbBGZU4IGulgS.q356qXbi/XYkB/pdICoM56zG3Mu",
+      "role": "PATIENT",
+      "phone": "+91-98765-43210",
+      "blood_group": "O_POS",
+      "created_at": "2026-09-29T15:28:58.523Z",
+      "updated_at": "2026-09-29T15:28:58.523Z"
     }
   ],
   "user_profiles": [
@@ -151,9 +206,153 @@
       "preferred_doctor_id": null,
       "created_at": "2026-09-29T01:56:22.043Z",
       "updated_at": "2026-09-29T01:56:22.043Z"
+    },
+    {
+      "id": "093b76c5-ef21-4a20-8870-70cc7d455224",
+      "user_id": "5f7b7f18-0e18-47de-af60-e4e482ccc9f0",
+      "full_name": "Test Patient 1790695667506",
+      "dob": "1996-05-12T00:00:00.000Z",
+      "gender": "FEMALE",
+      "weight_kg": 64.5,
+      "height_cm": 168,
+      "bmi": 22.9,
+      "blood_group": "O_POS",
+      "city": "Pune",
+      "address": "Flat 304, Lotus Residency, Baner, Pune - 411045",
+      "emergency_contact": "+91-98765-11223",
+      "conditions": "None",
+      "allergies": "Penicillin, Dust",
+      "preferred_doctor_id": null,
+      "created_at": "2026-09-29T15:27:47.619Z",
+      "updated_at": "2026-09-29T15:27:47.619Z"
+    },
+    {
+      "id": "3c40c1a8-13e3-4a62-813a-123584271a1a",
+      "user_id": "e012455b-7dda-4cb4-a673-c8f64511e5a6",
+      "full_name": "Test Patient 1790695708039",
+      "dob": "1996-05-12T00:00:00.000Z",
+      "gender": "FEMALE",
+      "weight_kg": 64.5,
+      "height_cm": 168,
+      "bmi": 22.9,
+      "blood_group": "O_POS",
+      "city": "Pune",
+      "address": "Flat 304, Lotus Residency, Baner, Pune - 411045",
+      "emergency_contact": "+91-98765-11223",
+      "conditions": "None",
+      "allergies": "Penicillin, Dust",
+      "preferred_doctor_id": null,
+      "created_at": "2026-09-29T15:28:28.147Z",
+      "updated_at": "2026-09-29T15:28:28.147Z"
+    },
+    {
+      "id": "e5c16e9d-962c-4e93-8d7e-5d6600662067",
+      "user_id": "d9b5325e-a24b-4a0c-96e3-401f40c941fd",
+      "full_name": "Aarav Test Patient",
+      "dob": "1995-05-20T00:00:00.000Z",
+      "gender": "Male",
+      "weight_kg": 70,
+      "height_cm": 175,
+      "bmi": 22.9,
+      "blood_group": "O_POS",
+      "city": "Pune",
+      "address": "123 Test Street, Pune",
+      "emergency_contact": null,
+      "conditions": null,
+      "allergies": null,
+      "preferred_doctor_id": "749753dd-274b-4690-a6a1-789e6676cd90",
+      "created_at": "2026-09-29T15:28:57.510Z",
+      "updated_at": "2026-09-29T15:28:57.510Z"
+    },
+    {
+      "id": "16733e32-c398-4ff4-894d-391c20149783",
+      "user_id": "b16b90b8-4c72-493f-8d98-d4ba35737522",
+      "full_name": "Pooja Sharma",
+      "dob": null,
+      "gender": null,
+      "weight_kg": 58,
+      "height_cm": 163,
+      "bmi": 21.8,
+      "blood_group": "B_POS",
+      "city": "Pune",
+      "address": null,
+      "emergency_contact": null,
+      "conditions": null,
+      "allergies": null,
+      "preferred_doctor_id": null,
+      "created_at": "2026-09-29T15:28:57.921Z",
+      "updated_at": "2026-09-29T15:28:57.921Z"
+    },
+    {
+      "id": "0d58902d-5c84-4887-b047-55ce9334c9d4",
+      "user_id": "b1498ab0-34b0-4b6b-98e3-accd41a68833",
+      "full_name": "Test Patient 1790695738421",
+      "dob": "1996-05-12T00:00:00.000Z",
+      "gender": "FEMALE",
+      "weight_kg": 64.5,
+      "height_cm": 168,
+      "bmi": 22.9,
+      "blood_group": "O_POS",
+      "city": "Pune",
+      "address": "Flat 304, Lotus Residency, Baner, Pune - 411045",
+      "emergency_contact": "+91-98765-11223",
+      "conditions": "None",
+      "allergies": "Penicillin, Dust",
+      "preferred_doctor_id": null,
+      "created_at": "2026-09-29T15:28:58.524Z",
+      "updated_at": "2026-09-29T15:28:58.524Z"
     }
   ],
-  "reports": [],
+  "reports": [
+    {
+      "id": "df8f9edf-9a88-4260-a301-199fcba26fc5",
+      "user_id": "5f7b7f18-0e18-47de-af60-e4e482ccc9f0",
+      "file_name": "CBC March Diagnostic Report",
+      "file_url": "/uploads/reports/report-1790695667727-387359058.txt",
+      "file_type": "text/plain",
+      "file_size": 155,
+      "extracted_text": "COMPLETE BLOOD COUNT (CBC)\nHemoglobin: 14.2 g/dL (Normal: 13.0 - 17.0)\nPlatelets: 260,000 /uL (Normal: 150k - 450k)\nWBC Count: 7,200 /uL (Normal: 4k - 11k)",
+      "summary": "BloodCare AI analyzed \"CBC March Diagnostic Report\". All key hematological markers (Hemoglobin, Platelets, and Total Leukocyte Count) fall within normal physiological reference ranges. No acute inflammatory or hemolytic risk flags detected.",
+      "abnormal_values": "[{\"parameter\":\"Hemoglobin (Hb)\",\"value\":\"14.2 g/dL\",\"normalRange\":\"13.0 - 17.0 g/dL\",\"status\":\"NORMAL\",\"clinicalImpact\":\"Healthy erythropoietic index. Optimal oxygen carrying capacity.\"},{\"parameter\":\"Platelet Count\",\"value\":\"260,000 /µL\",\"normalRange\":\"150,000 - 450,000 /µL\",\"status\":\"NORMAL\",\"clinicalImpact\":\"Normal hemostatic and clotting capacity.\"},{\"parameter\":\"Total Leukocyte Count (WBC)\",\"value\":\"7,200 /µL\",\"normalRange\":\"4,000 - 11,000 /µL\",\"status\":\"NORMAL\",\"clinicalImpact\":\"Normal immune and inflammatory baseline.\"}]",
+      "risk_flags": "[]",
+      "suggested_step": "Maintain a balanced diet rich in leafy greens, iron, and vitamin C. Continue routine hydration and schedule annual preventive blood work.",
+      "is_flagged": false,
+      "created_at": "2026-09-29T15:27:47.731Z",
+      "updated_at": "2026-09-29T15:27:47.731Z"
+    },
+    {
+      "id": "de04bf11-dcfa-4d15-94a8-bfe3e44ff6e4",
+      "user_id": "e012455b-7dda-4cb4-a673-c8f64511e5a6",
+      "file_name": "CBC March Diagnostic Report",
+      "file_url": "/uploads/reports/report-1790695708266-899141133.txt",
+      "file_type": "text/plain",
+      "file_size": 155,
+      "extracted_text": "COMPLETE BLOOD COUNT (CBC)\nHemoglobin: 14.2 g/dL (Normal: 13.0 - 17.0)\nPlatelets: 260,000 /uL (Normal: 150k - 450k)\nWBC Count: 7,200 /uL (Normal: 4k - 11k)",
+      "summary": "BloodCare AI analyzed \"CBC March Diagnostic Report\". All key hematological markers (Hemoglobin, Platelets, and Total Leukocyte Count) fall within normal physiological reference ranges. No acute inflammatory or hemolytic risk flags detected.",
+      "abnormal_values": "[{\"parameter\":\"Hemoglobin (Hb)\",\"value\":\"14.2 g/dL\",\"normalRange\":\"13.0 - 17.0 g/dL\",\"status\":\"NORMAL\",\"clinicalImpact\":\"Healthy erythropoietic index. Optimal oxygen carrying capacity.\"},{\"parameter\":\"Platelet Count\",\"value\":\"260,000 /µL\",\"normalRange\":\"150,000 - 450,000 /µL\",\"status\":\"NORMAL\",\"clinicalImpact\":\"Normal hemostatic and clotting capacity.\"},{\"parameter\":\"Total Leukocyte Count (WBC)\",\"value\":\"7,200 /µL\",\"normalRange\":\"4,000 - 11,000 /µL\",\"status\":\"NORMAL\",\"clinicalImpact\":\"Normal immune and inflammatory baseline.\"}]",
+      "risk_flags": "[]",
+      "suggested_step": "Maintain a balanced diet rich in leafy greens, iron, and vitamin C. Continue routine hydration and schedule annual preventive blood work.",
+      "is_flagged": false,
+      "created_at": "2026-09-29T15:28:28.270Z",
+      "updated_at": "2026-09-29T15:28:28.270Z"
+    },
+    {
+      "id": "de5b5942-623c-461c-aabe-a7d4667dd5e6",
+      "user_id": "b1498ab0-34b0-4b6b-98e3-accd41a68833",
+      "file_name": "CBC March Diagnostic Report",
+      "file_url": "/uploads/reports/report-1790695738647-574122.txt",
+      "file_type": "text/plain",
+      "file_size": 155,
+      "extracted_text": "COMPLETE BLOOD COUNT (CBC)\nHemoglobin: 14.2 g/dL (Normal: 13.0 - 17.0)\nPlatelets: 260,000 /uL (Normal: 150k - 450k)\nWBC Count: 7,200 /uL (Normal: 4k - 11k)",
+      "summary": "BloodCare AI analyzed \"CBC March Diagnostic Report\". All key hematological markers (Hemoglobin, Platelets, and Total Leukocyte Count) fall within normal physiological reference ranges. No acute inflammatory or hemolytic risk flags detected.",
+      "abnormal_values": "[{\"parameter\":\"Hemoglobin (Hb)\",\"value\":\"14.2 g/dL\",\"normalRange\":\"13.0 - 17.0 g/dL\",\"status\":\"NORMAL\",\"clinicalImpact\":\"Healthy erythropoietic index. Optimal oxygen carrying capacity.\"},{\"parameter\":\"Platelet Count\",\"value\":\"260,000 /µL\",\"normalRange\":\"150,000 - 450,000 /µL\",\"status\":\"NORMAL\",\"clinicalImpact\":\"Normal hemostatic and clotting capacity.\"},{\"parameter\":\"Total Leukocyte Count (WBC)\",\"value\":\"7,200 /µL\",\"normalRange\":\"4,000 - 11,000 /µL\",\"status\":\"NORMAL\",\"clinicalImpact\":\"Normal immune and inflammatory baseline.\"}]",
+      "risk_flags": "[]",
+      "suggested_step": "Maintain a balanced diet rich in leafy greens, iron, and vitamin C. Continue routine hydration and schedule annual preventive blood work.",
+      "is_flagged": false,
+      "created_at": "2026-09-29T15:28:58.651Z",
+      "updated_at": "2026-09-29T15:28:58.651Z"
+    }
+  ],
   "doctors": [
     {
       "id": "031ecc74-f77a-4186-ba59-0e6f1654e1f1",
@@ -210,6 +409,20 @@
       "is_available": true,
       "created_at": "2026-09-29T01:56:21.527Z",
       "updated_at": "2026-09-29T01:56:21.527Z"
+    },
+    {
+      "id": "749753dd-274b-4690-a6a1-789e6676cd90",
+      "name": "Dr. Test Specialist, MD",
+      "specialty": "Clinical Hematology",
+      "hospital_name": "AIIMS Test Bay",
+      "phone": "+91-99999-11111",
+      "email": "dr.test.1790695737424@aiims.edu",
+      "qualification": null,
+      "experience_yrs": 5,
+      "avatar_url": null,
+      "is_available": true,
+      "created_at": "2026-09-29T15:28:57.425Z",
+      "updated_at": "2026-09-29T15:28:57.425Z"
     }
   ],
   "doctor_messages": [],
@@ -235,6 +448,138 @@
       "readAt": null,
       "createdAt": "2026-09-29T01:34:11.883Z",
       "updatedAt": "2026-09-29T01:34:11.883Z"
+    },
+    {
+      "id": "97dc8c23-99c4-44b7-9568-4008ced3fce7",
+      "patientId": "5f7b7f18-0e18-47de-af60-e4e482ccc9f0",
+      "type": "health_tip",
+      "title": "Welcome to Hemocare Health Network",
+      "message": "Hello Test Patient 1790695667506! Your profile has been created. Keep your medical details updated and monitor blood availability directly from your dashboard.",
+      "scheduledAt": "2026-09-29T15:27:47.619Z",
+      "readAt": null,
+      "createdAt": "2026-09-29T15:27:47.619Z",
+      "updatedAt": "2026-09-29T15:27:47.619Z"
+    },
+    {
+      "id": "8e4e9b2f-b207-464f-9577-1fce77326ec3",
+      "patientId": "5f7b7f18-0e18-47de-af60-e4e482ccc9f0",
+      "type": "test_due",
+      "title": "Report Analyzed: CBC March Diagnostic Report",
+      "message": "BloodCare AI completed analysis. All parameters within normal ranges.",
+      "scheduledAt": "2026-09-29T15:27:47.732Z",
+      "readAt": null,
+      "createdAt": "2026-09-29T15:27:47.732Z",
+      "updatedAt": "2026-09-29T15:27:47.732Z"
+    },
+    {
+      "id": "8f9af932-d3d6-4498-b7a9-2b3082bdf51b",
+      "patientId": "5f7b7f18-0e18-47de-af60-e4e482ccc9f0",
+      "type": "order_status",
+      "title": "Medicine Order Placed (ID: e2ceb900)",
+      "message": "Your order for 1 item(s) totaling ₹440.00 has been placed. Delivery address: Flat 304, Lotus Residency, Baner, Pune - 411045. Status: Placed.",
+      "scheduledAt": "2026-09-29T15:27:47.802Z",
+      "readAt": null,
+      "createdAt": "2026-09-29T15:27:47.802Z",
+      "updatedAt": "2026-09-29T15:27:47.802Z"
+    },
+    {
+      "id": "e82abf23-5c7b-48a5-b1f2-8da1169b8793",
+      "patientId": "5f7b7f18-0e18-47de-af60-e4e482ccc9f0",
+      "type": "meeting_reminder",
+      "title": "Appointment Confirmed: Dr. Rajesh Kulkarni, MS",
+      "message": "Your VIDEO consultation with Dr. Rajesh Kulkarni, MS (Trauma & Critical Care Surgery) is scheduled for 1/10/2026, 8:57:47 pm. Join link: https://meet.hemocare.org/room/b03a39-667835",
+      "scheduledAt": "2026-09-29T15:27:47.837Z",
+      "readAt": "2026-09-29T15:27:47.877Z",
+      "createdAt": "2026-09-29T15:27:47.837Z",
+      "updatedAt": "2026-09-29T15:27:47.877Z"
+    },
+    {
+      "id": "444dcd68-ef36-4fc6-a30a-964f1fb82972",
+      "patientId": "e012455b-7dda-4cb4-a673-c8f64511e5a6",
+      "type": "health_tip",
+      "title": "Welcome to Hemocare Health Network",
+      "message": "Hello Test Patient 1790695708039! Your profile has been created. Keep your medical details updated and monitor blood availability directly from your dashboard.",
+      "scheduledAt": "2026-09-29T15:28:28.147Z",
+      "readAt": null,
+      "createdAt": "2026-09-29T15:28:28.147Z",
+      "updatedAt": "2026-09-29T15:28:28.147Z"
+    },
+    {
+      "id": "190909ab-9dea-4f2e-9973-549e02f7dacf",
+      "patientId": "e012455b-7dda-4cb4-a673-c8f64511e5a6",
+      "type": "test_due",
+      "title": "Report Analyzed: CBC March Diagnostic Report",
+      "message": "BloodCare AI completed analysis. All parameters within normal ranges.",
+      "scheduledAt": "2026-09-29T15:28:28.271Z",
+      "readAt": null,
+      "createdAt": "2026-09-29T15:28:28.271Z",
+      "updatedAt": "2026-09-29T15:28:28.271Z"
+    },
+    {
+      "id": "a654ea15-cec0-4198-9751-a9630beebff0",
+      "patientId": "e012455b-7dda-4cb4-a673-c8f64511e5a6",
+      "type": "order_status",
+      "title": "Medicine Order Placed (ID: ec0b1920)",
+      "message": "Your order for 1 item(s) totaling ₹440.00 has been placed. Delivery address: Flat 304, Lotus Residency, Baner, Pune - 411045. Status: Placed.",
+      "scheduledAt": "2026-09-29T15:28:28.328Z",
+      "readAt": null,
+      "createdAt": "2026-09-29T15:28:28.328Z",
+      "updatedAt": "2026-09-29T15:28:28.328Z"
+    },
+    {
+      "id": "385dda5e-128e-4211-9ef6-5abed89e0c92",
+      "patientId": "e012455b-7dda-4cb4-a673-c8f64511e5a6",
+      "type": "meeting_reminder",
+      "title": "Appointment Confirmed: Dr. Rajesh Kulkarni, MS",
+      "message": "Your VIDEO consultation with Dr. Rajesh Kulkarni, MS (Trauma & Critical Care Surgery) is scheduled for 1/10/2026, 8:58:28 pm. Join link: https://meet.hemocare.org/room/b03a39-708373",
+      "scheduledAt": "2026-09-29T15:28:28.375Z",
+      "readAt": "2026-09-29T15:28:28.418Z",
+      "createdAt": "2026-09-29T15:28:28.375Z",
+      "updatedAt": "2026-09-29T15:28:28.419Z"
+    },
+    {
+      "id": "9fc97d2d-0788-460a-b4d1-1b45185c57ea",
+      "patientId": "b1498ab0-34b0-4b6b-98e3-accd41a68833",
+      "type": "health_tip",
+      "title": "Welcome to Hemocare Health Network",
+      "message": "Hello Test Patient 1790695738421! Your profile has been created. Keep your medical details updated and monitor blood availability directly from your dashboard.",
+      "scheduledAt": "2026-09-29T15:28:58.525Z",
+      "readAt": null,
+      "createdAt": "2026-09-29T15:28:58.525Z",
+      "updatedAt": "2026-09-29T15:28:58.525Z"
+    },
+    {
+      "id": "38e2e02b-84c1-4934-9200-783f7e515abc",
+      "patientId": "b1498ab0-34b0-4b6b-98e3-accd41a68833",
+      "type": "test_due",
+      "title": "Report Analyzed: CBC March Diagnostic Report",
+      "message": "BloodCare AI completed analysis. All parameters within normal ranges.",
+      "scheduledAt": "2026-09-29T15:28:58.652Z",
+      "readAt": null,
+      "createdAt": "2026-09-29T15:28:58.652Z",
+      "updatedAt": "2026-09-29T15:28:58.652Z"
+    },
+    {
+      "id": "d94d23c4-5d17-482a-bb42-e1b36e85e239",
+      "patientId": "b1498ab0-34b0-4b6b-98e3-accd41a68833",
+      "type": "order_status",
+      "title": "Medicine Order Placed (ID: 104423bb)",
+      "message": "Your order for 1 item(s) totaling ₹440.00 has been placed. Delivery address: Flat 304, Lotus Residency, Baner, Pune - 411045. Status: Placed.",
+      "scheduledAt": "2026-09-29T15:28:58.703Z",
+      "readAt": null,
+      "createdAt": "2026-09-29T15:28:58.703Z",
+      "updatedAt": "2026-09-29T15:28:58.703Z"
+    },
+    {
+      "id": "8ad14e14-42de-4a18-b820-c6b73ae7a67b",
+      "patientId": "b1498ab0-34b0-4b6b-98e3-accd41a68833",
+      "type": "meeting_reminder",
+      "title": "Appointment Confirmed: Dr. Rajesh Kulkarni, MS",
+      "message": "Your VIDEO consultation with Dr. Rajesh Kulkarni, MS (Trauma & Critical Care Surgery) is scheduled for 1/10/2026, 8:58:58 pm. Join link: https://meet.hemocare.org/room/b03a39-738750",
+      "scheduledAt": "2026-09-29T15:28:58.752Z",
+      "readAt": "2026-09-29T15:28:58.780Z",
+      "createdAt": "2026-09-29T15:28:58.752Z",
+      "updatedAt": "2026-09-29T15:28:58.780Z"
     }
   ],
   "chat_messages": [
@@ -307,6 +652,48 @@
       "role": "assistant",
       "content": "🗓️ **Upcoming Consultation:**\n\nYou have a **VIDEO consultation** scheduled with **Dr. Priya Nambiar, MD** (Hematology & Transfusion Medicine) on **30/9/2026, 7:04:11 am**.\n\nStatus: SCHEDULED\nJoin Link: https://meet.hemocare.org/room/031ecc-651882",
       "createdAt": "2026-09-29T01:59:50.274Z"
+    },
+    {
+      "id": "cm-0f15c442-4b51-4306-9e40-91698071811d",
+      "patientId": "5f7b7f18-0e18-47de-af60-e4e482ccc9f0",
+      "role": "user",
+      "content": "What foods help improve low hemoglobin and red blood cells?",
+      "createdAt": "2026-09-29T15:27:47.771Z"
+    },
+    {
+      "id": "cm-d46f4ae9-9973-475a-96ab-de3338902818",
+      "patientId": "5f7b7f18-0e18-47de-af60-e4e482ccc9f0",
+      "role": "assistant",
+      "content": "📊 **Latest Report: CBC March Diagnostic Report**\n\n**Clinical Summary:** BloodCare AI analyzed \"CBC March Diagnostic Report\". All key hematological markers (Hemoglobin, Platelets, and Total Leukocyte Count) fall within normal physiological reference ranges. No acute inflammatory or hemolytic risk flags detected.\n\n✅ All analyzed biomarkers are within standard reference ranges.\n\nTip: A diet rich in non-heme iron (spinach, beetroot, lentils) paired with Vitamin C (citrus) helps maintain optimal hemoglobin.",
+      "createdAt": "2026-09-29T15:27:47.772Z"
+    },
+    {
+      "id": "cm-af5201c3-b4a9-414f-9d2a-a370fb5aa4a8",
+      "patientId": "e012455b-7dda-4cb4-a673-c8f64511e5a6",
+      "role": "user",
+      "content": "What foods help improve low hemoglobin and red blood cells?",
+      "createdAt": "2026-09-29T15:28:28.296Z"
+    },
+    {
+      "id": "cm-72a2f599-c0ed-4f5c-b369-54060bcce1e6",
+      "patientId": "e012455b-7dda-4cb4-a673-c8f64511e5a6",
+      "role": "assistant",
+      "content": "📊 **Latest Report: CBC March Diagnostic Report**\n\n**Clinical Summary:** BloodCare AI analyzed \"CBC March Diagnostic Report\". All key hematological markers (Hemoglobin, Platelets, and Total Leukocyte Count) fall within normal physiological reference ranges. No acute inflammatory or hemolytic risk flags detected.\n\n✅ All analyzed biomarkers are within standard reference ranges.\n\nTip: A diet rich in non-heme iron (spinach, beetroot, lentils) paired with Vitamin C (citrus) helps maintain optimal hemoglobin.",
+      "createdAt": "2026-09-29T15:28:28.297Z"
+    },
+    {
+      "id": "cm-a132984a-0d3a-4e3e-9135-54bb0f902a96",
+      "patientId": "b1498ab0-34b0-4b6b-98e3-accd41a68833",
+      "role": "user",
+      "content": "What foods help improve low hemoglobin and red blood cells?",
+      "createdAt": "2026-09-29T15:28:58.673Z"
+    },
+    {
+      "id": "cm-84d413ea-86ec-4c59-b743-5c67c2469f45",
+      "patientId": "b1498ab0-34b0-4b6b-98e3-accd41a68833",
+      "role": "assistant",
+      "content": "📊 **Latest Report: CBC March Diagnostic Report**\n\n**Clinical Summary:** BloodCare AI analyzed \"CBC March Diagnostic Report\". All key hematological markers (Hemoglobin, Platelets, and Total Leukocyte Count) fall within normal physiological reference ranges. No acute inflammatory or hemolytic risk flags detected.\n\n✅ All analyzed biomarkers are within standard reference ranges.\n\nTip: A diet rich in non-heme iron (spinach, beetroot, lentils) paired with Vitamin C (citrus) helps maintain optimal hemoglobin.",
+      "createdAt": "2026-09-29T15:28:58.673Z"
     }
   ],
   "medicines": [
@@ -441,6 +828,17 @@
       "category": "General",
       "createdAt": "2026-09-29T01:56:21.528Z",
       "updatedAt": "2026-09-29T01:56:21.528Z"
+    },
+    {
+      "id": "cc9d4a09-6904-4fdf-b372-2a10368089b9",
+      "name": "Test Paracetamol 500mg",
+      "description": "Pain relief & fever reduction",
+      "price": 40,
+      "stock": 100,
+      "imageUrl": null,
+      "category": "General",
+      "createdAt": "2026-09-29T15:28:57.426Z",
+      "updatedAt": "2026-09-29T15:28:57.426Z"
     }
   ],
   "medicine_orders": [
@@ -473,6 +871,46 @@
       "deliveryAddress": "123 Test Street, Pune - 411001",
       "createdAt": "2026-09-29T01:56:21.686Z",
       "updatedAt": "2026-09-29T01:56:21.686Z"
+    },
+    {
+      "id": "e2ceb900-4cb5-499f-a5c6-3d6c010e0b57",
+      "patientId": "5f7b7f18-0e18-47de-af60-e4e482ccc9f0",
+      "items": "[{\"id\":\"81ba0288-5837-488f-b82c-8e9e006c6ff3\",\"name\":\"Amoxicillin & Potassium Clavulanate 625mg\",\"price\":220,\"quantity\":2}]",
+      "totalAmount": 440,
+      "status": "Placed",
+      "deliveryAddress": "Flat 304, Lotus Residency, Baner, Pune - 411045",
+      "createdAt": "2026-09-29T15:27:47.801Z",
+      "updatedAt": "2026-09-29T15:27:47.801Z"
+    },
+    {
+      "id": "ec0b1920-c1bb-4beb-8bbd-37c42a7bb4e8",
+      "patientId": "e012455b-7dda-4cb4-a673-c8f64511e5a6",
+      "items": "[{\"id\":\"81ba0288-5837-488f-b82c-8e9e006c6ff3\",\"name\":\"Amoxicillin & Potassium Clavulanate 625mg\",\"price\":220,\"quantity\":2}]",
+      "totalAmount": 440,
+      "status": "Placed",
+      "deliveryAddress": "Flat 304, Lotus Residency, Baner, Pune - 411045",
+      "createdAt": "2026-09-29T15:28:28.327Z",
+      "updatedAt": "2026-09-29T15:28:28.327Z"
+    },
+    {
+      "id": "60bfe442-78f8-4ff7-958b-38bef26a9790",
+      "patientId": "d9b5325e-a24b-4a0c-96e3-401f40c941fd",
+      "items": "[{\"id\":\"cc9d4a09-6904-4fdf-b372-2a10368089b9\",\"name\":\"Test Paracetamol 500mg\",\"price\":40,\"quantity\":2}]",
+      "totalAmount": 80,
+      "status": "Placed",
+      "deliveryAddress": "123 Test Street, Pune - 411001",
+      "createdAt": "2026-09-29T15:28:57.590Z",
+      "updatedAt": "2026-09-29T15:28:57.590Z"
+    },
+    {
+      "id": "104423bb-ee14-4df9-8ac7-4f80d7d73ae3",
+      "patientId": "b1498ab0-34b0-4b6b-98e3-accd41a68833",
+      "items": "[{\"id\":\"81ba0288-5837-488f-b82c-8e9e006c6ff3\",\"name\":\"Amoxicillin & Potassium Clavulanate 625mg\",\"price\":220,\"quantity\":2}]",
+      "totalAmount": 440,
+      "status": "Placed",
+      "deliveryAddress": "Flat 304, Lotus Residency, Baner, Pune - 411045",
+      "createdAt": "2026-09-29T15:28:58.702Z",
+      "updatedAt": "2026-09-29T15:28:58.702Z"
     }
   ],
   "meetings": [
@@ -511,6 +949,54 @@
       "joinLink": "https://meet.hemocare.org/room/test-1790646981687",
       "createdAt": "2026-09-29T01:56:21.687Z",
       "updatedAt": "2026-09-29T01:56:21.687Z"
+    },
+    {
+      "id": "aaeb05b6-5a19-4195-8cb8-cb518fcff73b",
+      "patientId": "5f7b7f18-0e18-47de-af60-e4e482ccc9f0",
+      "doctorId": "b03a39ff-2b3f-489a-93b9-77715f000692",
+      "scheduledAt": "2026-10-01T15:27:47.833Z",
+      "mode": "VIDEO",
+      "status": "SCHEDULED",
+      "notes": "Routine health & CBC parameters check-in.",
+      "joinLink": "https://meet.hemocare.org/room/b03a39-667835",
+      "createdAt": "2026-09-29T15:27:47.836Z",
+      "updatedAt": "2026-09-29T15:27:47.836Z"
+    },
+    {
+      "id": "756c514d-e4dd-4ab2-a6d3-1f165b4cc574",
+      "patientId": "e012455b-7dda-4cb4-a673-c8f64511e5a6",
+      "doctorId": "b03a39ff-2b3f-489a-93b9-77715f000692",
+      "scheduledAt": "2026-10-01T15:28:28.359Z",
+      "mode": "VIDEO",
+      "status": "SCHEDULED",
+      "notes": "Routine health & CBC parameters check-in.",
+      "joinLink": "https://meet.hemocare.org/room/b03a39-708373",
+      "createdAt": "2026-09-29T15:28:28.373Z",
+      "updatedAt": "2026-09-29T15:28:28.373Z"
+    },
+    {
+      "id": "16aa4879-fdd3-49a1-a270-5729675ba4b8",
+      "patientId": "d9b5325e-a24b-4a0c-96e3-401f40c941fd",
+      "doctorId": "749753dd-274b-4690-a6a1-789e6676cd90",
+      "scheduledAt": "2026-10-02T15:28:57.591Z",
+      "mode": "VIDEO",
+      "status": "SCHEDULED",
+      "notes": "Follow-up regarding test results",
+      "joinLink": "https://meet.hemocare.org/room/test-1790695737591",
+      "createdAt": "2026-09-29T15:28:57.591Z",
+      "updatedAt": "2026-09-29T15:28:57.591Z"
+    },
+    {
+      "id": "407f06d3-bbfe-475d-85e6-e97ebdcc4674",
+      "patientId": "b1498ab0-34b0-4b6b-98e3-accd41a68833",
+      "doctorId": "b03a39ff-2b3f-489a-93b9-77715f000692",
+      "scheduledAt": "2026-10-01T15:28:58.735Z",
+      "mode": "VIDEO",
+      "status": "SCHEDULED",
+      "notes": "Routine health & CBC parameters check-in.",
+      "joinLink": "https://meet.hemocare.org/room/b03a39-738750",
+      "createdAt": "2026-09-29T15:28:58.750Z",
+      "updatedAt": "2026-09-29T15:28:58.750Z"
     }
   ],
   "camps": [
@@ -530,7 +1016,7 @@
       "id": "e954038d-a567-4ed8-8419-317a0931dcb9",
       "name": "Shivaji Nagar Community Lifeline Blood Camp",
       "city": "Pune",
-      "address": "Modern College Ground, F.C. Road, Shivaji Nagar, Pune - 411005",
+      "address": "Central Sports Ground, F.C. Road, Shivaji Nagar, Pune - 411005",
       "date": "2026-10-03T01:34:11.798Z",
       "time": "10:00 AM - 05:00 PM",
       "organizer": "Pune Red Cross Society & Sassoon General Hospital",
@@ -573,6 +1059,18 @@
       "contact": "+91-20-12345678",
       "createdAt": "2026-09-29T01:56:21.529Z",
       "updatedAt": "2026-09-29T01:56:21.529Z"
+    },
+    {
+      "id": "2e829419-4b61-4ccd-8226-82e4c196429d",
+      "name": "Test Pune Blood Drive",
+      "city": "Pune",
+      "address": "Test Ground, Pune",
+      "date": "2026-09-30T15:28:57.427Z",
+      "time": "10:00 AM - 04:00 PM",
+      "organizer": "Red Cross Pune",
+      "contact": "+91-20-12345678",
+      "createdAt": "2026-09-29T15:28:57.427Z",
+      "updatedAt": "2026-09-29T15:28:57.427Z"
     }
   ]
 }

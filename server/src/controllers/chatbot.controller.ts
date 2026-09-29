@@ -13,15 +13,9 @@ export const handleChatMessage = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { message, role: bodyRole, hospitalId, requestId } = req.body;
-
-    if (typeof message !== 'string') {
-      res.status(400).json({
-        success: false,
-        message: 'Message field must be a valid string.',
-      });
-      return;
-    }
+    const { role: bodyRole, hospitalId, requestId } = req.body || {};
+    const rawMsg = req.body?.message ?? req.body?.prompt ?? req.body?.text ?? '';
+    const message = typeof rawMsg === 'string' ? rawMsg : String(rawMsg || '');
 
     // Determine user role and user ID from authenticated token (preferred) or request body
     const userId = req.user?.id || 'anonymous-user';

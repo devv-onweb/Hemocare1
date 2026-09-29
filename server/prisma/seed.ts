@@ -153,7 +153,7 @@ async function main() {
     {
       name: 'Shivaji Nagar Community Lifeline Blood Camp',
       city: 'Pune',
-      address: 'Modern College Ground, F.C. Road, Shivaji Nagar, Pune - 411005',
+      address: 'Central Sports Ground, F.C. Road, Shivaji Nagar, Pune - 411005',
       date: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000),
       time: '10:00 AM - 05:00 PM',
       organizer: 'Pune Red Cross Society & Sassoon General Hospital',

@@ -35,51 +35,63 @@ export const normalizeBloodGroup = (bg: string): string => {
 };
 
 /**
- * Controller: Register a dedicated USER (Patient) with full profile & BMI calculation
+ * Controller: Register a user with full profile & BMI calculation
  * Route: POST /api/auth/register-user
  */
 export const registerUser = async (req: Request, res: Response): Promise<void> => {
+  return handleFullRegistration(req, res);
+};
+
+/**
+ * Controller: Register a general user or patient (supports both full profile and basic fields)
+ * Route: POST /api/auth/register
+ */
+export const register = async (req: Request, res: Response): Promise<void> => {
+  return handleFullRegistration(req, res);
+};
+
+const handleFullRegistration = async (req: Request, res: Response): Promise<void> => {
   try {
-    const {
-      fullName,
-      email,
-      phone,
-      password,
-      dob,
-      gender,
-      weightKg,
-      heightCm,
-      bloodGroup,
-      city,
-      address,
-      emergencyContact,
-      conditions,
-      allergies,
-    } = req.body as UserRegisterDTO;
+    const body = req.body || {};
+    const fullName = (body.fullName || body.name || '').trim();
+    const email = (body.email || '').trim();
+    const password = body.password || '';
+    const phone = body.phone ? String(body.phone).trim() : null;
+    const roleInput = body.role || 'PATIENT';
+    const rawBloodGroup = body.bloodGroup || body.blood_group || 'O_POS';
+    const dob = body.dob;
+    const gender = body.gender ? String(body.gender).trim() : null;
+    const weightKg = body.weightKg !== undefined ? body.weightKg : body.weight_kg;
+    const heightCm = body.heightCm !== undefined ? body.heightCm : body.height_cm;
+    const city = body.city ? String(body.city).trim() : null;
+    const address = body.address ? String(body.address).trim() : null;
+    const emergencyContact = body.emergencyContact !== undefined ? body.emergencyContact : body.emergency_contact;
+    const conditions = body.conditions ? String(body.conditions).trim() : null;
+    const allergies = body.allergies ? String(body.allergies).trim() : null;
 
     // 1. Validations
-    if (!fullName || !fullName.trim()) {
+    if (!fullName) {
       res.status(400).json({ success: false, message: 'Full name is required.' });
       return;
     }
 
-    if (!email || !email.trim()) {
+    if (!email) {
       res.status(400).json({ success: false, message: 'Email address is required.' });
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
+    if (!emailRegex.test(email)) {
       res.status(400).json({ success: false, message: 'Please provide a valid email address.' });
       return;
     }
 
-    if (!password || password.length < 8) {
-      res.status(400).json({ success: false, message: 'Password must be at least 8 characters long.' });
+    if (!password || password.length < 6) {
+      res.status(400).json({ success: false, message: 'Password must be at least 6 characters long.' });
       return;
     }
 
-    if (!bloodGroup || !VALID_BLOOD_GROUPS.includes(bloodGroup.trim().toUpperCase())) {
+    if (rawBloodGroup && !VALID_BLOOD_GROUPS.includes(String(rawBloodGroup).trim().toUpperCase())) {
       res.status(400).json({
         success: false,
         message: 'Blood group must be one of: A+, A-, B+, B-, AB+, AB-, O+, O-.',
@@ -87,16 +99,16 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    const numWeight = weightKg !== undefined && weightKg !== null ? Number(weightKg) : undefined;
-    const numHeight = heightCm !== undefined && heightCm !== null ? Number(heightCm) : undefined;
+    const numWeight = weightKg !== undefined && weightKg !== null && weightKg !== '' ? Number(weightKg) : undefined;
+    const numHeight = heightCm !== undefined && heightCm !== null && heightCm !== '' ? Number(heightCm) : undefined;
 
-    if (numWeight !== undefined && (isNaN(numWeight) || numWeight < 30 || numWeight > 300)) {
-      res.status(400).json({ success: false, message: 'Weight must be between 30 and 300 kg.' });
+    if (numWeight !== undefined && (isNaN(numWeight) || numWeight < 20 || numWeight > 350)) {
+      res.status(400).json({ success: false, message: 'Weight must be between 20 and 350 kg.' });
       return;
     }
 
-    if (numHeight !== undefined && (isNaN(numHeight) || numHeight < 50 || numHeight > 250)) {
-      res.status(400).json({ success: false, message: 'Height must be between 50 and 250 cm.' });
+    if (numHeight !== undefined && (isNaN(numHeight) || numHeight < 40 || numHeight > 260)) {
+      res.status(400).json({ success: false, message: 'Height must be between 40 and 260 cm.' });
       return;
     }
 
@@ -119,8 +131,14 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
       bmi = Math.round((numWeight / (heightInMeters * heightInMeters)) * 10) / 10;
     }
 
-    const normalizedBg = normalizeBloodGroup(bloodGroup);
+    const normalizedBg = normalizeBloodGroup(String(rawBloodGroup || 'O_POS'));
     const password_hash = await bcrypt.hash(password, SALT_ROUNDS);
+
+    // Validate role
+    let userRole = 'PATIENT';
+    if (roleInput && Object.values(Role).includes(roleInput as any)) {
+      userRole = roleInput;
+    }
 
     // 4. Create User and UserProfile in transaction
     const parsedDob = dob ? new Date(dob) : null;
@@ -128,11 +146,11 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
     const result = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
-          name: fullName.trim(),
+          name: fullName,
           email: normalizedEmail,
           password_hash,
-          role: 'USER',
-          phone: phone ? phone.trim() : null,
+          role: userRole,
+          phone: phone || null,
           blood_group: normalizedBg,
         },
       });
@@ -140,28 +158,28 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
       const profile = await tx.userProfile.create({
         data: {
           user_id: user.id,
-          full_name: fullName.trim(),
+          full_name: fullName,
           dob: parsedDob && !isNaN(parsedDob.getTime()) ? parsedDob : null,
-          gender: gender ? gender.trim() : null,
+          gender: gender || null,
           weight_kg: numWeight || null,
           height_cm: numHeight || null,
           bmi: bmi || null,
           blood_group: normalizedBg,
-          city: city ? city.trim() : null,
-          address: address ? address.trim() : null,
-          emergency_contact: emergencyContact ? emergencyContact.trim() : null,
-          conditions: conditions ? conditions.trim() : null,
-          allergies: allergies ? allergies.trim() : null,
+          city: city || null,
+          address: address || null,
+          emergency_contact: emergencyContact ? String(emergencyContact).trim() : null,
+          conditions: conditions || null,
+          allergies: allergies || null,
         },
       });
 
       // Also create a welcome health tip notification for the new user
       await tx.notification.create({
         data: {
-          user_id: user.id,
+          patientId: user.id,
           type: 'health_tip',
           title: 'Welcome to Hemocare Health Network',
-          message: `Hello ${fullName.trim()}! Your profile has been created. Keep your medical details updated and monitor blood availability directly from your dashboard.`,
+          message: `Hello ${fullName}! Your profile has been created. Keep your medical details updated and monitor blood availability directly from your dashboard.`,
         },
       });
 
@@ -171,14 +189,14 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
     const token = generateToken({
       id: result.user.id,
       email: result.user.email,
-      role: Role.USER,
+      role: result.user.role as Role,
       name: result.user.name,
       blood_group: result.user.blood_group as BloodGroup | null,
     });
 
     res.status(201).json({
       success: true,
-      message: 'User registered successfully with profile and health notifications initialized.',
+      message: 'User registered successfully with profile.',
       token,
       user: {
         id: result.user.id,
@@ -191,126 +209,7 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
       },
     });
   } catch (error) {
-    console.error('Error in registerUser controller:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error during user registration.',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    });
-  }
-};
-
-/**
- * Controller: Register a general user (Admin, Donor, Patient, User)
- * Route: POST /api/auth/register
- */
-export const register = async (req: Request, res: Response): Promise<void> => {
-  try {
-    const { name, email, password, role, phone, blood_group } = req.body as RegisterDTO;
-
-    // 1. Validation
-    if (!name || !email || !password) {
-      res.status(400).json({
-        success: false,
-        message: 'Validation failed. Name, email, and password are required fields.',
-      });
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      res.status(400).json({
-        success: false,
-        message: 'Please provide a valid email address.',
-      });
-      return;
-    }
-
-    if (password.length < 6) {
-      res.status(400).json({
-        success: false,
-        message: 'Password must be at least 6 characters long.',
-      });
-      return;
-    }
-
-    const normalizedEmail = email.toLowerCase().trim();
-
-    // 2. Check if user already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
-    });
-
-    if (existingUser) {
-      res.status(409).json({
-        success: false,
-        message: 'A user with this email address already exists.',
-      });
-      return;
-    }
-
-    // 3. Validate Role if provided
-    let userRole: string = Role.PATIENT;
-    if (role) {
-      if (Object.values(Role).includes(role as any)) {
-        userRole = role;
-      } else {
-        res.status(400).json({
-          success: false,
-          message: `Invalid role specified. Valid roles are: ${Object.values(Role).join(', ')}`,
-        });
-        return;
-      }
-    }
-
-    // 4. Validate Blood Group if provided
-    let userBloodGroup: string | null = null;
-    if (blood_group) {
-      userBloodGroup = normalizeBloodGroup(blood_group);
-    }
-
-    // 5. Hash password
-    const password_hash = await bcrypt.hash(password, SALT_ROUNDS);
-
-    // 6. Create user record
-    const newUser = await prisma.user.create({
-      data: {
-        name: name.trim(),
-        email: normalizedEmail,
-        password_hash,
-        role: userRole,
-        phone: phone ? phone.trim() : null,
-        blood_group: userBloodGroup,
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        phone: true,
-        blood_group: true,
-        created_at: true,
-        updated_at: true,
-      },
-    });
-
-    // 7. Generate JWT token
-    const token = generateToken({
-      id: newUser.id,
-      email: newUser.email,
-      role: newUser.role as Role,
-      name: newUser.name,
-      blood_group: newUser.blood_group as BloodGroup | null,
-    });
-
-    res.status(201).json({
-      success: true,
-      message: 'User registered successfully.',
-      token,
-      user: newUser,
-    });
-  } catch (error) {
-    console.error('Error in register controller:', error);
+    console.error('Error in registration controller:', error);
     res.status(500).json({
       success: false,
       message: 'Internal server error during user registration.',
@@ -397,8 +296,8 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 };
 
 /**
- * Controller: Get authenticated user profile (/me)
- * Route: GET /api/auth/me
+ * Controller: Get authenticated user / patient profile (/me or /patient/profile)
+ * Route: GET /api/auth/me, GET /api/patient/profile, GET /api/user/profile
  */
 export const getProfile = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
@@ -437,9 +336,26 @@ export const getProfile = async (req: AuthenticatedRequest, res: Response): Prom
       return;
     }
 
+    // Ensure profile object is always returned with formatted fields
+    const p = user.profile;
+    const formattedProfile = p
+      ? {
+          ...p,
+          fullName: p.full_name,
+          weightKg: p.weight_kg,
+          heightCm: p.height_cm,
+          bloodGroup: p.blood_group,
+          emergencyContact: p.emergency_contact,
+        }
+      : null;
+
     res.status(200).json({
       success: true,
-      user,
+      user: {
+        ...user,
+        profile: formattedProfile,
+      },
+      profile: formattedProfile,
     });
   } catch (error) {
     console.error('Error in getProfile controller:', error);
@@ -453,7 +369,7 @@ export const getProfile = async (req: AuthenticatedRequest, res: Response): Prom
 
 /**
  * Controller: Update user profile
- * Route: PUT /api/auth/profile
+ * Route: PUT /api/auth/profile, PUT /api/patient/profile, PUT /api/user/profile
  */
 export const updateProfile = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
@@ -556,3 +472,8 @@ export const updateProfile = async (req: AuthenticatedRequest, res: Response): P
     });
   }
 };
+
+export const getPatientProfile = getProfile;
+export const updatePatientProfile = updateProfile;
+
+
