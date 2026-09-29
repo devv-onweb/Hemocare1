@@ -1,0 +1,578 @@
+{
+  "users": [
+    {
+      "id": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "name": "Rohit Deshmukh",
+      "email": "user@hemocare.org",
+      "password_hash": "$2a$10$ZYIM1EBcpx4AV2gwYJxM1OPTr9lVqirUlpVm445TP32wZJpylSlV.",
+      "role": "PATIENT",
+      "phone": "+91-98201-99887",
+      "blood_group": "O_POS",
+      "created_at": "2026-09-29T01:34:11.881Z",
+      "updated_at": "2026-09-29T01:34:11.881Z"
+    },
+    {
+      "id": "d269ecfb-37ef-49b2-856d-edfcbedd9368",
+      "name": "Aarav Test Patient",
+      "email": "patient.test.1790645931642@hemocare.org",
+      "password_hash": "$2a$10$jkeofpMW5cw/msQtTPAWEOz17sZFSAAKM6u8.hxWH.n1oMSHC6aEW",
+      "role": "PATIENT",
+      "phone": "+91-98765-43210",
+      "blood_group": "O_POS",
+      "created_at": "2026-09-29T01:38:51.722Z",
+      "updated_at": "2026-09-29T01:38:51.722Z"
+    },
+    {
+      "id": "796ca8a1-b92a-4b00-9a83-419ec152d441",
+      "name": "Pooja Sharma",
+      "email": "pooja.bot.1790645932129@hemocare.org",
+      "password_hash": "hash123",
+      "role": "PATIENT",
+      "phone": null,
+      "blood_group": "B_POS",
+      "created_at": "2026-09-29T01:38:52.129Z",
+      "updated_at": "2026-09-29T01:38:52.129Z"
+    },
+    {
+      "id": "1eb7ad44-4874-4cf1-b1dc-2d3e454713b1",
+      "name": "Aarav Test Patient",
+      "email": "patient.test.1790646981529@hemocare.org",
+      "password_hash": "$2a$10$.Ym0wI5DppwER7mNhqWcVeiuUH55LtM3K/n3XsBB2yCRF/jiqXpnq",
+      "role": "PATIENT",
+      "phone": "+91-98765-43210",
+      "blood_group": "O_POS",
+      "created_at": "2026-09-29T01:56:21.609Z",
+      "updated_at": "2026-09-29T01:56:21.609Z"
+    },
+    {
+      "id": "b13062be-77e6-45bb-a6a3-b8de9f475fc1",
+      "name": "Pooja Sharma",
+      "email": "pooja.bot.1790646982040@hemocare.org",
+      "password_hash": "hash123",
+      "role": "PATIENT",
+      "phone": null,
+      "blood_group": "B_POS",
+      "created_at": "2026-09-29T01:56:22.041Z",
+      "updated_at": "2026-09-29T01:56:22.041Z"
+    }
+  ],
+  "user_profiles": [
+    {
+      "id": "96abe284-36cd-440a-b26c-5d3385b2eebe",
+      "user_id": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "full_name": "Rohit Deshmukh",
+      "dob": "1994-06-15T00:00:00.000Z",
+      "gender": "Male",
+      "weight_kg": 72.5,
+      "height_cm": 176,
+      "bmi": 23.4,
+      "blood_group": "O_POS",
+      "city": "Pune",
+      "address": "Flat 402, Green Meadows, Baner Road, Pune - 411045",
+      "emergency_contact": "+91-98201-11223 (Pooja Deshmukh - Spouse)",
+      "conditions": "Mild seasonal allergies",
+      "allergies": "Penicillin",
+      "preferred_doctor_id": "031ecc74-f77a-4186-ba59-0e6f1654e1f1",
+      "created_at": "2026-09-29T01:34:11.881Z",
+      "updated_at": "2026-09-29T01:34:11.881Z"
+    },
+    {
+      "id": "df01bf82-9ef5-4175-b8d3-f878dbb7db2b",
+      "user_id": "d269ecfb-37ef-49b2-856d-edfcbedd9368",
+      "full_name": "Aarav Test Patient",
+      "dob": "1995-05-20T00:00:00.000Z",
+      "gender": "Male",
+      "weight_kg": 70,
+      "height_cm": 175,
+      "bmi": 22.9,
+      "blood_group": "O_POS",
+      "city": "Pune",
+      "address": "123 Test Street, Pune",
+      "emergency_contact": null,
+      "conditions": null,
+      "allergies": null,
+      "preferred_doctor_id": "cea5188d-e9c7-4c69-8616-56f2acb1a25e",
+      "created_at": "2026-09-29T01:38:51.723Z",
+      "updated_at": "2026-09-29T01:38:51.723Z"
+    },
+    {
+      "id": "1f3ab2e6-1cde-4b92-9df9-7eb549486c47",
+      "user_id": "796ca8a1-b92a-4b00-9a83-419ec152d441",
+      "full_name": "Pooja Sharma",
+      "dob": null,
+      "gender": null,
+      "weight_kg": 58,
+      "height_cm": 163,
+      "bmi": 21.8,
+      "blood_group": "B_POS",
+      "city": "Pune",
+      "address": null,
+      "emergency_contact": null,
+      "conditions": null,
+      "allergies": null,
+      "preferred_doctor_id": null,
+      "created_at": "2026-09-29T01:38:52.131Z",
+      "updated_at": "2026-09-29T01:38:52.131Z"
+    },
+    {
+      "id": "b9cc0087-7daf-4722-8f95-6531824a21a7",
+      "user_id": "1eb7ad44-4874-4cf1-b1dc-2d3e454713b1",
+      "full_name": "Aarav Test Patient",
+      "dob": "1995-05-20T00:00:00.000Z",
+      "gender": "Male",
+      "weight_kg": 70,
+      "height_cm": 175,
+      "bmi": 22.9,
+      "blood_group": "O_POS",
+      "city": "Pune",
+      "address": "123 Test Street, Pune",
+      "emergency_contact": null,
+      "conditions": null,
+      "allergies": null,
+      "preferred_doctor_id": "b1fad428-7786-447d-aeaf-879f5277a3cf",
+      "created_at": "2026-09-29T01:56:21.609Z",
+      "updated_at": "2026-09-29T01:56:21.609Z"
+    },
+    {
+      "id": "367f9c4c-a58f-4700-9b6d-a800d9c19931",
+      "user_id": "b13062be-77e6-45bb-a6a3-b8de9f475fc1",
+      "full_name": "Pooja Sharma",
+      "dob": null,
+      "gender": null,
+      "weight_kg": 58,
+      "height_cm": 163,
+      "bmi": 21.8,
+      "blood_group": "B_POS",
+      "city": "Pune",
+      "address": null,
+      "emergency_contact": null,
+      "conditions": null,
+      "allergies": null,
+      "preferred_doctor_id": null,
+      "created_at": "2026-09-29T01:56:22.043Z",
+      "updated_at": "2026-09-29T01:56:22.043Z"
+    }
+  ],
+  "reports": [],
+  "doctors": [
+    {
+      "id": "031ecc74-f77a-4186-ba59-0e6f1654e1f1",
+      "name": "Dr. Priya Nambiar, MD",
+      "specialty": "Hematology & Transfusion Medicine",
+      "hospital_name": "AIIMS New Delhi",
+      "phone": "+91-98111-44556",
+      "email": "dr.priya.nambiar@aiims.edu",
+      "qualification": "MBBS, MD (Hematology), FACP",
+      "experience_yrs": 14,
+      "avatar_url": "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=300",
+      "is_available": true,
+      "created_at": "2026-09-29T01:34:11.795Z",
+      "updated_at": "2026-09-29T01:34:11.795Z"
+    },
+    {
+      "id": "b03a39ff-2b3f-489a-93b9-77715f000692",
+      "name": "Dr. Rajesh Kulkarni, MS",
+      "specialty": "Trauma & Critical Care Surgery",
+      "hospital_name": "Pune General Hospital",
+      "phone": "+91-98222-66778",
+      "email": "dr.rkulkarni@punegeneral.org",
+      "qualification": "MBBS, MS (General & Trauma Surgery)",
+      "experience_yrs": 16,
+      "avatar_url": "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=300",
+      "is_available": true,
+      "created_at": "2026-09-29T01:34:11.796Z",
+      "updated_at": "2026-09-29T01:34:11.796Z"
+    },
+    {
+      "id": "cea5188d-e9c7-4c69-8616-56f2acb1a25e",
+      "name": "Dr. Test Specialist, MD",
+      "specialty": "Clinical Hematology",
+      "hospital_name": "AIIMS Test Bay",
+      "phone": "+91-99999-11111",
+      "email": "dr.test.1790645931640@aiims.edu",
+      "qualification": null,
+      "experience_yrs": 5,
+      "avatar_url": null,
+      "is_available": true,
+      "created_at": "2026-09-29T01:38:51.640Z",
+      "updated_at": "2026-09-29T01:38:51.640Z"
+    },
+    {
+      "id": "b1fad428-7786-447d-aeaf-879f5277a3cf",
+      "name": "Dr. Test Specialist, MD",
+      "specialty": "Clinical Hematology",
+      "hospital_name": "AIIMS Test Bay",
+      "phone": "+91-99999-11111",
+      "email": "dr.test.1790646981527@aiims.edu",
+      "qualification": null,
+      "experience_yrs": 5,
+      "avatar_url": null,
+      "is_available": true,
+      "created_at": "2026-09-29T01:56:21.527Z",
+      "updated_at": "2026-09-29T01:56:21.527Z"
+    }
+  ],
+  "doctor_messages": [],
+  "notifications": [
+    {
+      "id": "688ab090-b06d-477a-b168-dd1d4dabeaaa",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "type": "health_tip",
+      "title": "Daily Wellness: Iron & Hemoglobin Boost",
+      "message": "Pairing iron-rich foods (spinach, lentils, pomegranate) with Vitamin C (citrus fruits) improves iron absorption by up to 3x.",
+      "scheduledAt": "2026-09-29T01:34:11.882Z",
+      "readAt": null,
+      "createdAt": "2026-09-29T01:34:11.882Z",
+      "updatedAt": "2026-09-29T01:34:11.882Z"
+    },
+    {
+      "id": "0d2c5ae2-5219-4f8f-bd0d-44965395c723",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "type": "camp_alert",
+      "title": "Blood Camp in Pune: Hadapsar Rotary Blood Drive",
+      "message": "A community blood donation camp is taking place at Magarpatta City Club House on Hadapsar, Pune in 2 days.",
+      "scheduledAt": "2026-09-29T01:34:11.883Z",
+      "readAt": null,
+      "createdAt": "2026-09-29T01:34:11.883Z",
+      "updatedAt": "2026-09-29T01:34:11.883Z"
+    }
+  ],
+  "chat_messages": [
+    {
+      "id": "cm-0041fb51-ffef-410f-86e6-4c98e96038e8",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "role": "user",
+      "content": "Explain my lab report",
+      "createdAt": "2026-09-29T01:59:06.229Z"
+    },
+    {
+      "id": "cm-620774cb-90ae-4c7d-b428-d5458bbf269e",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "role": "assistant",
+      "content": "You don't have any uploaded pathology reports yet. You can upload a CBC, lipid, or metabolic test in the **Reports** section for instant AI biomarker interpretation!",
+      "createdAt": "2026-09-29T01:59:06.230Z"
+    },
+    {
+      "id": "cm-137b1b9c-ee21-4aff-9c06-7057679e342b",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "role": "user",
+      "content": "Food recommendations for anemia",
+      "createdAt": "2026-09-29T01:59:12.911Z"
+    },
+    {
+      "id": "cm-ca0111b3-c2ea-4b6b-92e0-c32d45ff20dd",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "role": "assistant",
+      "content": "You don't have any uploaded pathology reports yet. You can upload a CBC, lipid, or metabolic test in the **Reports** section for instant AI biomarker interpretation!",
+      "createdAt": "2026-09-29T01:59:12.912Z"
+    },
+    {
+      "id": "cm-cd9d2a1a-c447-47e0-a7e6-d22d610a98f1",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "role": "user",
+      "content": "When is my next appointment?",
+      "createdAt": "2026-09-29T01:59:29.755Z"
+    },
+    {
+      "id": "cm-681630ec-a439-47bf-818f-dcf5996f2074",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "role": "assistant",
+      "content": "🗓️ **Upcoming Consultation:**\n\nYou have a **VIDEO consultation** scheduled with **Dr. Priya Nambiar, MD** (Hematology & Transfusion Medicine) on **30/9/2026, 7:04:11 am**.\n\nStatus: SCHEDULED\nJoin Link: https://meet.hemocare.org/room/031ecc-651882",
+      "createdAt": "2026-09-29T01:59:29.756Z"
+    },
+    {
+      "id": "cm-074ec7d1-0c22-4a66-8329-f10b96d1deca",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "role": "user",
+      "content": "View All Meetings",
+      "createdAt": "2026-09-29T01:59:42.054Z"
+    },
+    {
+      "id": "cm-2be8409e-70cb-4bf3-a410-c0c9271c583a",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "role": "assistant",
+      "content": "🗓️ **Upcoming Consultation:**\n\nYou have a **VIDEO consultation** scheduled with **Dr. Priya Nambiar, MD** (Hematology & Transfusion Medicine) on **30/9/2026, 7:04:11 am**.\n\nStatus: SCHEDULED\nJoin Link: https://meet.hemocare.org/room/031ecc-651882",
+      "createdAt": "2026-09-29T01:59:42.055Z"
+    },
+    {
+      "id": "cm-ab022fc5-b3ed-4e25-9152-ae3b946de84a",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "role": "user",
+      "content": "Message Doctor",
+      "createdAt": "2026-09-29T01:59:50.273Z"
+    },
+    {
+      "id": "cm-389e2618-653e-4f94-8378-4c67b5d8f068",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "role": "assistant",
+      "content": "🗓️ **Upcoming Consultation:**\n\nYou have a **VIDEO consultation** scheduled with **Dr. Priya Nambiar, MD** (Hematology & Transfusion Medicine) on **30/9/2026, 7:04:11 am**.\n\nStatus: SCHEDULED\nJoin Link: https://meet.hemocare.org/room/031ecc-651882",
+      "createdAt": "2026-09-29T01:59:50.274Z"
+    }
+  ],
+  "medicines": [
+    {
+      "id": "cb1db6db-c76b-4508-9293-d3ae0688077a",
+      "name": "Paracetamol 500mg",
+      "description": "Antipyretic and analgesic for fever reduction and mild to moderate pain relief.",
+      "price": 35,
+      "stock": 250,
+      "imageUrl": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&q=80&w=300",
+      "category": "General",
+      "createdAt": "2026-09-29T01:34:11.796Z",
+      "updatedAt": "2026-09-29T01:34:11.796Z"
+    },
+    {
+      "id": "ed68d0ac-edba-455a-86e1-a382be575c63",
+      "name": "ORS Electrolyte Solution (Oral Rehydration Salts)",
+      "description": "WHO-formulated oral electrolytes for rapid rehydration and fluid balance restoration.",
+      "price": 25,
+      "stock": 300,
+      "imageUrl": "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&q=80&w=300",
+      "category": "Hydration",
+      "createdAt": "2026-09-29T01:34:11.796Z",
+      "updatedAt": "2026-09-29T01:34:11.796Z"
+    },
+    {
+      "id": "816c2225-5ebd-475f-97d4-152dd3252db4",
+      "name": "Vitamin D3 60,000 IU Capsules",
+      "description": "High-potency Cholecalciferol supplement for bone density and immune modulation.",
+      "price": 180,
+      "stock": 120,
+      "imageUrl": "https://images.unsplash.com/photo-1550572017-ed200f545dec?auto=format&fit=crop&q=80&w=300",
+      "category": "Vitamins & Supplements",
+      "createdAt": "2026-09-29T01:34:11.796Z",
+      "updatedAt": "2026-09-29T01:34:11.796Z"
+    },
+    {
+      "id": "f6dca66d-2fd0-4ac0-a977-c14542ac6837",
+      "name": "Cetirizine 10mg Tablets",
+      "description": "Second-generation antihistamine for allergic rhinitis, urticaria, and histamine control.",
+      "price": 45,
+      "stock": 200,
+      "imageUrl": "https://images.unsplash.com/photo-1471864190281-a93a3070b6de?auto=format&fit=crop&q=80&w=300",
+      "category": "Allergy",
+      "createdAt": "2026-09-29T01:34:11.796Z",
+      "updatedAt": "2026-09-29T01:34:11.796Z"
+    },
+    {
+      "id": "c132f765-407c-4bea-b277-5a7d34468a6f",
+      "name": "Iron & Folic Acid Tablets (Ferrous Ascorbate)",
+      "description": "Essential hematinic supplement to support RBC synthesis and combat iron-deficiency anemia.",
+      "price": 140,
+      "stock": 180,
+      "imageUrl": "https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&q=80&w=300",
+      "category": "Hematology",
+      "createdAt": "2026-09-29T01:34:11.797Z",
+      "updatedAt": "2026-09-29T01:34:11.797Z"
+    },
+    {
+      "id": "2a73b581-6dc6-4bdb-92df-52e3c60a1c23",
+      "name": "Vitamin B-Complex with B12 & Zinc",
+      "description": "Energy metabolism and nerve function booster supporting healthy cellular rejuvenation.",
+      "price": 110,
+      "stock": 150,
+      "imageUrl": "https://images.unsplash.com/photo-1577401239170-897942555fb3?auto=format&fit=crop&q=80&w=300",
+      "category": "Vitamins & Supplements",
+      "createdAt": "2026-09-29T01:34:11.797Z",
+      "updatedAt": "2026-09-29T01:34:11.797Z"
+    },
+    {
+      "id": "81ba0288-5837-488f-b82c-8e9e006c6ff3",
+      "name": "Amoxicillin & Potassium Clavulanate 625mg",
+      "description": "Broad-spectrum antibiotic for bacterial respiratory, urinary, and skin infections.",
+      "price": 220,
+      "stock": 90,
+      "imageUrl": "https://images.unsplash.com/photo-1585435557343-3b092031a831?auto=format&fit=crop&q=80&w=300",
+      "category": "Antibiotics",
+      "createdAt": "2026-09-29T01:34:11.797Z",
+      "updatedAt": "2026-09-29T01:34:11.797Z"
+    },
+    {
+      "id": "bb4d6275-1519-481c-b8e6-dc8b0841a6b0",
+      "name": "Pantoprazole 40mg Gastro-Resistant",
+      "description": "Proton pump inhibitor for hyperacidity, GERD, and gastric mucosal protection.",
+      "price": 95,
+      "stock": 220,
+      "imageUrl": "https://images.unsplash.com/photo-1584017911766-d451b3d0e843?auto=format&fit=crop&q=80&w=300",
+      "category": "Gastroenterology",
+      "createdAt": "2026-09-29T01:34:11.797Z",
+      "updatedAt": "2026-09-29T01:34:11.797Z"
+    },
+    {
+      "id": "5aa9dfdd-cf58-457b-aa15-7d4afb629c09",
+      "name": "Azithromycin 500mg Tablets",
+      "description": "Macrolide antibiotic indicated for upper and lower respiratory tract infections.",
+      "price": 165,
+      "stock": 110,
+      "imageUrl": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&q=80&w=300",
+      "category": "Antibiotics",
+      "createdAt": "2026-09-29T01:34:11.797Z",
+      "updatedAt": "2026-09-29T01:34:11.797Z"
+    },
+    {
+      "id": "0e5de221-71e6-4073-9816-04f4f8e40741",
+      "name": "Calcium Carbonate 500mg + Vitamin D3",
+      "description": "Daily dietary mineral complex for osteo-articular strength and calcium homeostasis.",
+      "price": 125,
+      "stock": 160,
+      "imageUrl": "https://images.unsplash.com/photo-1550572017-ed200f545dec?auto=format&fit=crop&q=80&w=300",
+      "category": "Vitamins & Supplements",
+      "createdAt": "2026-09-29T01:34:11.797Z",
+      "updatedAt": "2026-09-29T01:34:11.797Z"
+    },
+    {
+      "id": "de67e5e5-60d0-4994-a6be-924cd5ebb972",
+      "name": "Test Paracetamol 500mg",
+      "description": "Pain relief & fever reduction",
+      "price": 40,
+      "stock": 100,
+      "imageUrl": null,
+      "category": "General",
+      "createdAt": "2026-09-29T01:38:51.642Z",
+      "updatedAt": "2026-09-29T01:38:51.642Z"
+    },
+    {
+      "id": "6b32b59f-57f0-4cdb-9166-fa03f1522e1d",
+      "name": "Test Paracetamol 500mg",
+      "description": "Pain relief & fever reduction",
+      "price": 40,
+      "stock": 100,
+      "imageUrl": null,
+      "category": "General",
+      "createdAt": "2026-09-29T01:56:21.528Z",
+      "updatedAt": "2026-09-29T01:56:21.528Z"
+    }
+  ],
+  "medicine_orders": [
+    {
+      "id": "681eca21-25e0-4ec9-b0b7-80c682ed2e86",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "items": "[{\"id\":\"cb1db6db-c76b-4508-9293-d3ae0688077a\",\"name\":\"Paracetamol 500mg\",\"price\":35,\"quantity\":2,\"imageUrl\":\"https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&q=80&w=300\"},{\"id\":\"ed68d0ac-edba-455a-86e1-a382be575c63\",\"name\":\"ORS Electrolyte Solution (Oral Rehydration Salts)\",\"price\":25,\"quantity\":3,\"imageUrl\":\"https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&q=80&w=300\"}]",
+      "totalAmount": 145,
+      "status": "Placed",
+      "deliveryAddress": "Flat 402, Green Meadows, Baner Road, Pune - 411045",
+      "createdAt": "2026-09-29T01:34:11.882Z",
+      "updatedAt": "2026-09-29T01:34:11.882Z"
+    },
+    {
+      "id": "48686057-3b1a-483c-b856-d0ff22420c4d",
+      "patientId": "d269ecfb-37ef-49b2-856d-edfcbedd9368",
+      "items": "[{\"id\":\"de67e5e5-60d0-4994-a6be-924cd5ebb972\",\"name\":\"Test Paracetamol 500mg\",\"price\":40,\"quantity\":2}]",
+      "totalAmount": 80,
+      "status": "Placed",
+      "deliveryAddress": "123 Test Street, Pune - 411001",
+      "createdAt": "2026-09-29T01:38:51.801Z",
+      "updatedAt": "2026-09-29T01:38:51.801Z"
+    },
+    {
+      "id": "60db5742-8c10-43c5-86ab-0976274b2aeb",
+      "patientId": "1eb7ad44-4874-4cf1-b1dc-2d3e454713b1",
+      "items": "[{\"id\":\"6b32b59f-57f0-4cdb-9166-fa03f1522e1d\",\"name\":\"Test Paracetamol 500mg\",\"price\":40,\"quantity\":2}]",
+      "totalAmount": 80,
+      "status": "Placed",
+      "deliveryAddress": "123 Test Street, Pune - 411001",
+      "createdAt": "2026-09-29T01:56:21.686Z",
+      "updatedAt": "2026-09-29T01:56:21.686Z"
+    }
+  ],
+  "meetings": [
+    {
+      "id": "2a878075-b28b-4d33-a0dd-be094afc6922",
+      "patientId": "0a6a51ad-bd0e-463d-acc4-1c5b5c82f272",
+      "doctorId": "031ecc74-f77a-4186-ba59-0e6f1654e1f1",
+      "scheduledAt": "2026-09-30T01:34:11.882Z",
+      "mode": "VIDEO",
+      "status": "SCHEDULED",
+      "notes": "Follow-up consultation regarding iron deficiency hemogram report.",
+      "joinLink": "https://meet.hemocare.org/room/031ecc-651882",
+      "createdAt": "2026-09-29T01:34:11.882Z",
+      "updatedAt": "2026-09-29T01:34:11.882Z"
+    },
+    {
+      "id": "af233d32-64b1-477d-a199-d95d76179a4e",
+      "patientId": "d269ecfb-37ef-49b2-856d-edfcbedd9368",
+      "doctorId": "cea5188d-e9c7-4c69-8616-56f2acb1a25e",
+      "scheduledAt": "2026-10-02T01:38:51.802Z",
+      "mode": "VIDEO",
+      "status": "SCHEDULED",
+      "notes": "Follow-up regarding test results",
+      "joinLink": "https://meet.hemocare.org/room/test-1790645931803",
+      "createdAt": "2026-09-29T01:38:51.803Z",
+      "updatedAt": "2026-09-29T01:38:51.803Z"
+    },
+    {
+      "id": "37165164-8b34-406e-8d9c-820bb0fa1e42",
+      "patientId": "1eb7ad44-4874-4cf1-b1dc-2d3e454713b1",
+      "doctorId": "b1fad428-7786-447d-aeaf-879f5277a3cf",
+      "scheduledAt": "2026-10-02T01:56:21.687Z",
+      "mode": "VIDEO",
+      "status": "SCHEDULED",
+      "notes": "Follow-up regarding test results",
+      "joinLink": "https://meet.hemocare.org/room/test-1790646981687",
+      "createdAt": "2026-09-29T01:56:21.687Z",
+      "updatedAt": "2026-09-29T01:56:21.687Z"
+    }
+  ],
+  "camps": [
+    {
+      "id": "a682cbc8-867e-46e6-a2fc-681908567dff",
+      "name": "Hadapsar Rotary Blood Donation & Health Drive",
+      "city": "Pune",
+      "address": "Magarpatta City Club House, Hadapsar, Pune - 411028",
+      "date": "2026-10-01T01:34:11.798Z",
+      "time": "09:00 AM - 04:00 PM",
+      "organizer": "Rotary Club of Pune & Sahyadri Blood Bank",
+      "contact": "+91 (020) 2689-1122",
+      "createdAt": "2026-09-29T01:34:11.798Z",
+      "updatedAt": "2026-09-29T01:34:11.798Z"
+    },
+    {
+      "id": "e954038d-a567-4ed8-8419-317a0931dcb9",
+      "name": "Shivaji Nagar Community Lifeline Blood Camp",
+      "city": "Pune",
+      "address": "Modern College Ground, F.C. Road, Shivaji Nagar, Pune - 411005",
+      "date": "2026-10-03T01:34:11.798Z",
+      "time": "10:00 AM - 05:00 PM",
+      "organizer": "Pune Red Cross Society & Sassoon General Hospital",
+      "contact": "+91 (020) 2553-4400",
+      "createdAt": "2026-09-29T01:34:11.798Z",
+      "updatedAt": "2026-09-29T01:34:11.798Z"
+    },
+    {
+      "id": "d4845a6c-7051-4121-aa70-c437bf5b11df",
+      "name": "Kothrud Youth Voluntary Blood & Hemoglobin Screening",
+      "city": "Pune",
+      "address": "Yashwantrao Chavan Auditorium Complex, Kothrud, Pune - 411038",
+      "date": "2026-10-05T01:34:11.798Z",
+      "time": "08:30 AM - 03:30 PM",
+      "organizer": "Lions Club of Pune Kothrud & Deenanath Mangeshkar Blood Center",
+      "contact": "+91 (020) 2544-7788",
+      "createdAt": "2026-09-29T01:34:11.798Z",
+      "updatedAt": "2026-09-29T01:34:11.798Z"
+    },
+    {
+      "id": "3572a8fc-8fb1-49e3-afa3-1766c03e9466",
+      "name": "Test Pune Blood Drive",
+      "city": "Pune",
+      "address": "Test Ground, Pune",
+      "date": "2026-09-30T01:38:51.642Z",
+      "time": "10:00 AM - 04:00 PM",
+      "organizer": "Red Cross Pune",
+      "contact": "+91-20-12345678",
+      "createdAt": "2026-09-29T01:38:51.642Z",
+      "updatedAt": "2026-09-29T01:38:51.642Z"
+    },
+    {
+      "id": "e910e92f-c89a-4ebf-91bd-7d4e721ab037",
+      "name": "Test Pune Blood Drive",
+      "city": "Pune",
+      "address": "Test Ground, Pune",
+      "date": "2026-09-30T01:56:21.529Z",
+      "time": "10:00 AM - 04:00 PM",
+      "organizer": "Red Cross Pune",
+      "contact": "+91-20-12345678",
+      "createdAt": "2026-09-29T01:56:21.529Z",
+      "updatedAt": "2026-09-29T01:56:21.529Z"
+    }
+  ]
+}

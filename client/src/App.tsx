@@ -1,0 +1,108 @@
+import React from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from './context/AuthContext.js';
+import { ThemeProvider } from './context/ThemeContext.js';
+import Navbar from './components/Navbar.js';
+import Footer from './components/Footer.js';
+import ProtectedRoute from './components/ProtectedRoute.js';
+import ChatbotWidget from './components/ChatbotWidget.js';
+
+// Layout
+import UserLayout from './components/user/UserLayout.js';
+
+// Auth Pages
+import PatientLogin from './pages/PatientLogin.js';
+import StaffLogin from './pages/StaffLogin.js';
+import PatientRegister from './pages/PatientRegister.js';
+import NotFound from './pages/NotFound.js';
+
+// Patient Feature Pages
+import PatientDashboard from './pages/patient/PatientDashboard.js';
+import PatientReports from './pages/patient/PatientReports.js';
+import PatientDoctors from './pages/patient/PatientDoctors.js';
+import PatientMeetings from './pages/patient/PatientMeetings.js';
+import PatientChatbot from './pages/patient/PatientChatbot.js';
+import PatientMedicines from './pages/patient/PatientMedicines.js';
+import PatientOrders from './pages/patient/PatientOrders.js';
+import PatientCamps from './pages/patient/PatientCamps.js';
+import PatientNotifications from './pages/patient/PatientNotifications.js';
+import PatientProfile from './pages/patient/PatientProfile.js';
+
+const AppContent: React.FC = () => {
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-100 dark:bg-slate-950 text-slate-850 dark:text-slate-100 transition-colors duration-200">
+      {/* Navigation Bar */}
+      <Navbar />
+
+      {/* Main Content Viewport */}
+      <main className="flex-1">
+        <Routes>
+          {/* Root Route: Patient Login Entry Point */}
+          <Route path="/" element={<PatientLogin />} />
+          <Route path="/login" element={<PatientLogin />} />
+          <Route path="/patient/login" element={<PatientLogin />} />
+          <Route path="/user/login" element={<PatientLogin />} />
+
+          {/* Staff & Clinical Access Portal (Hospital | Admin | Donor) */}
+          <Route path="/staff-login" element={<StaffLogin />} />
+
+          {/* Registration */}
+          <Route path="/register" element={<PatientRegister />} />
+          <Route path="/patient/register" element={<PatientRegister />} />
+          <Route path="/user/register" element={<PatientRegister />} />
+
+          {/* Dedicated PATIENT & USER Role Features */}
+          <Route element={<ProtectedRoute allowedRoles={['USER', 'PATIENT', 'ADMIN', 'HOSPITAL', 'DONOR']} />}>
+            <Route path="/patient" element={<UserLayout />}>
+              <Route index element={<Navigate to="/patient/dashboard" replace />} />
+              <Route path="dashboard" element={<PatientDashboard />} />
+              <Route path="reports" element={<PatientReports />} />
+              <Route path="doctors" element={<PatientDoctors />} />
+              <Route path="meetings" element={<PatientMeetings />} />
+              <Route path="chatbot" element={<PatientChatbot />} />
+              <Route path="medicines" element={<PatientMedicines />} />
+              <Route path="orders" element={<PatientOrders />} />
+              <Route path="camps" element={<PatientCamps />} />
+              <Route path="notifications" element={<PatientNotifications />} />
+              <Route path="profile" element={<PatientProfile />} />
+            </Route>
+
+            {/* Backwards compatibility aliases for /user/* -> /patient/* */}
+            <Route path="/user" element={<UserLayout />}>
+              <Route index element={<Navigate to="/patient/dashboard" replace />} />
+              <Route path="dashboard" element={<PatientDashboard />} />
+              <Route path="reports" element={<PatientReports />} />
+              <Route path="doctors" element={<PatientDoctors />} />
+              <Route path="meetings" element={<PatientMeetings />} />
+              <Route path="chatbot" element={<PatientChatbot />} />
+              <Route path="medicines" element={<PatientMedicines />} />
+              <Route path="orders" element={<PatientOrders />} />
+              <Route path="camps" element={<PatientCamps />} />
+              <Route path="notifications" element={<PatientNotifications />} />
+              <Route path="profile" element={<PatientProfile />} />
+            </Route>
+          </Route>
+
+          {/* Fallback 404 */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+
+      {/* Global Organization Footer */}
+      <Footer />
+
+      {/* Global AI Chatbot Widget */}
+      <ChatbotWidget />
+    </div>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+};
+
+export default App;
