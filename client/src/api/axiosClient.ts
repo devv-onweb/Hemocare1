@@ -6,13 +6,12 @@ export const USER_KEY = 'hemocare_user';
 // Determine API Base URL dynamically from environment or default to /api
 const getApiBaseUrl = (): string => {
   const envUrl = import.meta.env.VITE_API_URL;
-  if (envUrl && typeof envUrl === 'string' && envUrl.trim().length > 0) {
-    const trimmed = envUrl.trim().replace(/\/+$/, '');
-    return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
-  }
-  return '/api';
+  const fallback = 'https://hemocare-api.onrender.com';
+  const base = (envUrl && typeof envUrl === 'string' && envUrl.trim().length > 0)
+    ? envUrl.trim().replace(/\/+$/, '')
+    : fallback;
+  return base.endsWith('/api') ? base : `${base}/api`;
 };
-
 const axiosClient = axios.create({
   baseURL: getApiBaseUrl(),
   headers: {
