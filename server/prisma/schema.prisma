@@ -76,6 +76,7 @@ model Doctor {
   experience_yrs Int?            @default(5)
   avatar_url     String?
   is_available   Boolean         @default(true)
+  city           String?         @default("Pune")
 
   created_at     DateTime        @default(now())
   updated_at     DateTime        @updatedAt

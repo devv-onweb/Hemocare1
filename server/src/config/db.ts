@@ -57,6 +57,7 @@ export interface DoctorRecord {
   experience_yrs?: number | null;
   avatar_url?: string | null;
   is_available: boolean;
+  city?: string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -204,6 +205,7 @@ export class LocalDatabaseEngine {
           })),
           doctors: (parsed.doctors || []).map((d: any) => ({
             ...d,
+            city: d.city || 'Pune',
             created_at: new Date(d.created_at),
             updated_at: new Date(d.updated_at),
           })),
@@ -998,6 +1000,11 @@ export class LocalDatabaseEngine {
       if (args?.where) {
         list = list.filter((d) => {
           if (args.where.is_available !== undefined && d.is_available !== args.where.is_available) return false;
+          if (args.where.city) {
+            const searchCity = String(args.where.city).toLowerCase().trim();
+            const docCity = (d.city || 'Pune').toLowerCase().trim();
+            if (!docCity.includes(searchCity) && !searchCity.includes(docCity)) return false;
+          }
           return true;
         });
       }
@@ -1023,6 +1030,7 @@ export class LocalDatabaseEngine {
         experience_yrs: Number(data.experience_yrs) || 5,
         avatar_url: data.avatar_url || null,
         is_available: data.is_available !== undefined ? Boolean(data.is_available) : true,
+        city: data.city || 'Pune',
         created_at: now,
         updated_at: now,
       };

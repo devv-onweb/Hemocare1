@@ -22,14 +22,19 @@ export interface Doctor {
   id: string;
   name: string;
   specialty: string;
-  hospital_name: string;
-  phone: string;
-  email: string;
+  hospital_name?: string;
+  city?: string;
+  address?: string;
+  phone?: string | null;
+  email?: string;
   qualification?: string | null;
   experience_yrs?: number | null;
   avatar_url?: string | null;
-  is_available: boolean;
+  is_available?: boolean;
   isPreferred?: boolean;
+  source?: 'seed' | 'osm' | string;
+  lat?: number;
+  lng?: number;
   created_at?: string;
 }
 

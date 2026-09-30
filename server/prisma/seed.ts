@@ -17,35 +17,203 @@ async function main() {
   await prisma.camp.deleteMany();
   await prisma.user.deleteMany();
 
-  // 2. Seed 2 Doctors
-  console.log('👨‍⚕️ Seeding Doctors...');
-  const doctor1 = await prisma.doctor.create({
-    data: {
-      name: 'Dr. Priya Nambiar, MD',
-      specialty: 'Hematology & Transfusion Medicine',
-      hospital_name: 'AIIMS New Delhi',
-      phone: '+91-98111-44556',
-      email: 'dr.priya.nambiar@aiims.edu',
-      qualification: 'MBBS, MD (Hematology), FACP',
-      experience_yrs: 14,
-      avatar_url: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=300',
-      is_available: true,
-    },
-  });
-
-  const doctor2 = await prisma.doctor.create({
-    data: {
+  // 2. Seed 15 Doctors across Pune, Mumbai, Delhi, Bangalore, Hyderabad
+  console.log('👨‍⚕️ Seeding 15 Doctors across 5 major cities...');
+  const doctorsData = [
+    // Pune
+    {
       name: 'Dr. Rajesh Kulkarni, MS',
       specialty: 'Trauma & Critical Care Surgery',
       hospital_name: 'Pune General Hospital',
       phone: '+91-98222-66778',
       email: 'dr.rkulkarni@punegeneral.org',
+      city: 'Pune',
       qualification: 'MBBS, MS (General & Trauma Surgery)',
       experience_yrs: 16,
       avatar_url: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=300',
       is_available: true,
     },
-  });
+    {
+      name: 'Dr. Ananya Joshi, MD',
+      specialty: 'Cardiologist & Vascular Specialist',
+      hospital_name: 'Sahyadri Super Specialty Hospital',
+      phone: '+91-98220-11223',
+      email: 'dr.ananya.joshi@sahyadri.org',
+      city: 'Pune',
+      qualification: 'MBBS, MD (Cardiology), FACC',
+      experience_yrs: 12,
+      avatar_url: 'https://images.unsplash.com/photo-1594824813572-850d53c7c8c3?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    {
+      name: 'Dr. Amit Deshmukh, MD',
+      specialty: 'Hematologist & Transfusion Medicine',
+      hospital_name: 'Deenanath Mangeshkar Hospital',
+      phone: '+91-98225-77889',
+      email: 'dr.amit.deshmukh@dmh.org',
+      city: 'Pune',
+      qualification: 'MBBS, MD (Pathology & Transfusion)',
+      experience_yrs: 10,
+      avatar_url: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    // Mumbai
+    {
+      name: 'Dr. Cyrus Contractor, MD',
+      specialty: 'Hematology & Bone Marrow Transplant',
+      hospital_name: 'Tata Memorial Hospital',
+      phone: '+91-98200-44551',
+      email: 'dr.cyrus.c@tmh.gov.in',
+      city: 'Mumbai',
+      qualification: 'MBBS, MD, DM (Clinical Hematology)',
+      experience_yrs: 18,
+      avatar_url: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    {
+      name: 'Dr. Meera Merchant, MS',
+      specialty: 'General & Laparoscopic Surgeon',
+      hospital_name: 'Lilavati Hospital & Research Centre',
+      phone: '+91-98202-33445',
+      email: 'dr.meera.m@lilavatihospital.com',
+      city: 'Mumbai',
+      qualification: 'MBBS, MS (General Surgery), FIAGES',
+      experience_yrs: 14,
+      avatar_url: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    {
+      name: 'Dr. Farhan Shaikh, MD',
+      specialty: 'Pediatrician & Child Hematologist',
+      hospital_name: 'Kokilaben Dhirubhai Ambani Hospital',
+      phone: '+91-98205-99881',
+      email: 'dr.farhan.shaikh@kokilabenhospital.com',
+      city: 'Mumbai',
+      qualification: 'MBBS, MD (Pediatrics), Fellowship in Pediatric Hematology',
+      experience_yrs: 9,
+      avatar_url: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    // Delhi
+    {
+      name: 'Dr. Priya Nambiar, MD',
+      specialty: 'Hematology & Transfusion Medicine',
+      hospital_name: 'AIIMS New Delhi',
+      phone: '+91-98111-44556',
+      email: 'dr.priya.nambiar@aiims.edu',
+      city: 'Delhi',
+      qualification: 'MBBS, MD (Hematology), FACP',
+      experience_yrs: 14,
+      avatar_url: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    {
+      name: 'Dr. Vikramaditya Sethi, DM',
+      specialty: 'Interventional Cardiologist',
+      hospital_name: 'Fortis Escorts Heart Institute',
+      phone: '+91-98113-77880',
+      email: 'dr.vsethi@fortishealthcare.com',
+      city: 'Delhi',
+      qualification: 'MBBS, MD, DM (Cardiology), FSCAI',
+      experience_yrs: 17,
+      avatar_url: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    {
+      name: 'Dr. Sunita Aggarwal, MD',
+      specialty: 'Dermatologist & Clinical Immunologist',
+      hospital_name: 'Max Super Speciality Hospital',
+      phone: '+91-98115-22334',
+      email: 'dr.sunita.aggarwal@maxhealthcare.com',
+      city: 'Delhi',
+      qualification: 'MBBS, MD (Dermatology, Venereology & Leprosy)',
+      experience_yrs: 11,
+      avatar_url: 'https://images.unsplash.com/photo-1594824813572-850d53c7c8c3?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    // Bangalore
+    {
+      name: 'Dr. Arvind Narayanswamy, MS',
+      specialty: 'Orthopedic & Trauma Specialist',
+      hospital_name: 'Manipal Hospital Bengaluru',
+      phone: '+91-98450-11229',
+      email: 'dr.arvind.n@manipalhospitals.com',
+      city: 'Bangalore',
+      qualification: 'MBBS, MS (Orthopedics), MCh Ortho',
+      experience_yrs: 15,
+      avatar_url: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    {
+      name: 'Dr. Deepa Ranganathan, MD',
+      specialty: 'Endocrinologist & Diabetologist',
+      hospital_name: 'Narayana Health City',
+      phone: '+91-98453-66771',
+      email: 'dr.deepa.r@narayanahealth.org',
+      city: 'Bangalore',
+      qualification: 'MBBS, MD (General Medicine), DM (Endocrinology)',
+      experience_yrs: 13,
+      avatar_url: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    {
+      name: 'Dr. Karthik Subramaniam, DM',
+      specialty: 'Medical Oncologist & Hematologist',
+      hospital_name: 'Aster CMI Hospital',
+      phone: '+91-98458-88992',
+      email: 'dr.karthik.s@asterhospital.com',
+      city: 'Bangalore',
+      qualification: 'MBBS, MD, DM (Medical Oncology), ESMO Certified',
+      experience_yrs: 12,
+      avatar_url: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    // Hyderabad
+    {
+      name: 'Dr. Venkat Reddy, MD',
+      specialty: 'Gastroenterologist & Hepatologist',
+      hospital_name: 'Apollo Hospitals Jubilee Hills',
+      phone: '+91-98480-22331',
+      email: 'dr.venkat.reddy@apollohospitals.com',
+      city: 'Hyderabad',
+      qualification: 'MBBS, MD, DM (Gastroenterology)',
+      experience_yrs: 19,
+      avatar_url: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    {
+      name: 'Dr. Shalini Prasad, MS',
+      specialty: 'Obstetrics & Fetal Medicine Specialist',
+      hospital_name: 'Yashoda Hospitals Secunderabad',
+      phone: '+91-98483-55662',
+      email: 'dr.shalini.prasad@yashodahospitals.com',
+      city: 'Hyderabad',
+      qualification: 'MBBS, MS (OBGYN), Fellowship in Fetal Medicine',
+      experience_yrs: 10,
+      avatar_url: 'https://images.unsplash.com/photo-1594824813572-850d53c7c8c3?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+    {
+      name: 'Dr. Madhavan Rao, DM',
+      specialty: 'Neurologist & Stroke Specialist',
+      hospital_name: 'KIMS Hospitals Kondapur',
+      phone: '+91-98488-77884',
+      email: 'dr.madhavan.rao@kimshospitals.com',
+      city: 'Hyderabad',
+      qualification: 'MBBS, MD, DM (Neurology)',
+      experience_yrs: 16,
+      avatar_url: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=300',
+      is_available: true,
+    },
+  ];
+
+  const createdDoctors = [];
+  for (const doc of doctorsData) {
+    const created = await prisma.doctor.create({ data: doc });
+    createdDoctors.push(created);
+  }
+  const doctor1 = createdDoctors[0]; // Dr. Rajesh Kulkarni (Pune)
+  const doctor2 = createdDoctors[1]; // Dr. Ananya Joshi (Pune)
 
   // 3. Seed 10 Medicines
   console.log('💊 Seeding 10 Medicines...');
