@@ -2,6 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+import { PrismaClient } from '@prisma/client';
+
+dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1175,6 +1179,14 @@ export class LocalDatabaseEngine {
   }
 }
 
-// Singleton Instance
-export const prisma = new LocalDatabaseEngine();
+// Singleton Instance: use real PrismaClient (Neon PostgreSQL) when DATABASE_URL is PostgreSQL
+const dbUrl = (process.env.DATABASE_URL || '').trim();
+export const isPostgresMode =
+  process.env.USE_LOCAL_JSON_DB !== 'true' &&
+  (dbUrl.startsWith('postgresql://') || dbUrl.startsWith('postgres://'));
+
+export const prisma: PrismaClient = isPostgresMode
+  ? new PrismaClient()
+  : (new LocalDatabaseEngine() as unknown as PrismaClient);
+
 export default prisma;

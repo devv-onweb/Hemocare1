@@ -2,7 +2,8 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
-import prisma from './config/db.js';
+import prisma, { isPostgresMode } from './config/db.js';
+import { ensureDatabaseSeeded } from './config/seedOnBoot.js';
 import authRoutes from './routes/auth.routes.js';
 import patientRoutes from './routes/patient.routes.js';
 import userRoutes from './routes/user.routes.js';
@@ -67,13 +68,15 @@ app.get('/api/health', async (_req: Request, res: Response) => {
     await prisma.$queryRaw`SELECT 1`;
     res.status(200).json({
       status: 'ok',
+      database: isPostgresMode ? 'postgresql' : 'local-json',
       message: 'Hemocare Management System API is healthy and connected to database.',
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    res.status(200).json({
-      status: 'ok',
-      database: 'fallback',
+    res.status(503).json({
+      status: 'error',
+      database: isPostgresMode ? 'postgresql-disconnected' : 'local-json-error',
+      message: error instanceof Error ? error.message : 'Database connection check failed.',
       timestamp: new Date().toISOString(),
     });
   }
@@ -111,6 +114,9 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Hemocare Management System API Server running on port ${PORT}`);
   console.log(`   - Health check: http://0.0.0.0:${PORT}/health`);
   console.log(`   - API Base:     http://0.0.0.0:${PORT}/api`);
+  if (process.env.NODE_ENV !== 'test') {
+    void ensureDatabaseSeeded();
+  }
 });
 
 export default app;

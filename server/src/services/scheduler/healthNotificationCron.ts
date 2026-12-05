@@ -50,16 +50,16 @@ export const initHealthNotificationCron = (): void => {
 
         const existing = await prisma.notification.findFirst({
           where: {
-            user_id: user.id,
+            patientId: user.id,
             type: 'health_tip',
-            created_at: { gte: startOfDay },
+            createdAt: { gte: startOfDay },
           },
         });
 
         if (!existing) {
           await prisma.notification.create({
             data: {
-              user_id: user.id,
+              patientId: user.id,
               type: 'health_tip',
               title: tip.title,
               message: tip.message,
@@ -88,7 +88,7 @@ export const initHealthNotificationCron = (): void => {
       for (const report of flaggedReports) {
         const existingFollowup = await prisma.notification.findFirst({
           where: {
-            user_id: report.user_id,
+            patientId: report.user_id,
             type: 'followup',
             title: { contains: 'Follow-Up Advisory' },
           },
@@ -97,7 +97,7 @@ export const initHealthNotificationCron = (): void => {
         if (!existingFollowup) {
           await prisma.notification.create({
             data: {
-              user_id: report.user_id,
+              patientId: report.user_id,
               type: 'followup',
               title: `Follow-Up Advisory: ${report.file_name}`,
               message: `Reminder: Your lab test "${report.file_name}" indicated abnormal values. Have you scheduled a consultation with your preferred doctor?`,
