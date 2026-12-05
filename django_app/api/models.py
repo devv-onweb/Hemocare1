@@ -3,6 +3,13 @@ from django.conf import settings
 import uuid
 
 class DoctorEntity(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='doctor_entity',
+    )
     name = models.CharField(max_length=200)
     specialty = models.CharField(max_length=150)
     hospital_name = models.CharField(max_length=200)
@@ -30,6 +37,7 @@ class DoctorEntity(models.Model):
             'experience_yrs': self.experience_yrs,
             'avatar_url': self.avatar_url,
             'is_available': self.is_available,
+            'has_account': self.user_id is not None,
             'isPreferred': (preferred_id is not None and str(self.id) == str(preferred_id)),
             'created_at': self.created_at.isoformat(),
         }

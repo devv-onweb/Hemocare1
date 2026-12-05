@@ -29,7 +29,7 @@ export const Navbar: React.FC = () => {
         <div className="flex justify-between items-center h-16">
           {/* Logo & Brand */}
           <Link
-            to={isAuthenticated ? '/patient/dashboard' : '/login'}
+            to={isAuthenticated ? (user?.role === 'DOCTOR' ? '/doctor/dashboard' : '/patient/dashboard') : '/login'}
             className="flex items-center group transition-transform duration-200 hover:scale-[1.02]"
           >
             <Logo size={36} />
@@ -40,11 +40,11 @@ export const Navbar: React.FC = () => {
             {isAuthenticated && user ? (
               <div className="flex items-center gap-3">
                 <Link
-                  to="/patient/dashboard"
+                  to={user.role === 'DOCTOR' ? '/doctor/dashboard' : '/patient/dashboard'}
                   className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-ink-600 hover:text-sky-600 hover:bg-sky-50 rounded-btn transition-calm"
                 >
                   <LayoutDashboard className="w-4 h-4" />
-                  <span>Dashboard</span>
+                  <span>{user.role === 'DOCTOR' ? 'Doctor Portal' : 'Dashboard'}</span>
                 </Link>
 
                 <div className="h-4 w-px bg-sky-100" />
@@ -63,7 +63,7 @@ export const Navbar: React.FC = () => {
                   </span>
 
                   <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-mint-100 text-river-700">
-                    Patient
+                    {user.role === 'DOCTOR' ? 'Doctor' : user.role === 'ADMIN' ? 'Admin' : 'Patient'}
                   </span>
                 </div>
 

@@ -12,6 +12,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import connection
 from django.db.models import Q
+from django.utils import timezone
 
 from accounts.models import UserProfile
 from pharmacy.models import Medicine as PharmacyMedicine, MedicineCategory
@@ -557,7 +558,46 @@ def patient_orders_list(request):
 # =====================================================================
 # 5. DOCTORS, PREFERRED DOCTOR & MESSAGES
 # =====================================================================
+def _get_or_create_doctor_entity(user):
+    """Resolve or create the DoctorEntity linked to a DOCTOR User account."""
+    doc = DoctorEntity.objects.filter(user=user).first()
+    if doc:
+        return doc
+    if user.email:
+        doc = DoctorEntity.objects.filter(email__iexact=user.email).first()
+        if doc:
+            doc.user = user
+            doc.save(update_fields=['user'])
+            return doc
+
+    c_doc = getattr(user, 'doctor_profile', None)
+    full_name = user.get_full_name() or user.username
+    if not full_name.lower().startswith('dr.'):
+        full_name = f"Dr. {full_name}"
+
+    return DoctorEntity.objects.create(
+        user=user,
+        name=full_name,
+        specialty=c_doc.get_specialty_display() if c_doc else 'Hematology & General Medicine',
+        hospital_name=c_doc.hospital_name if c_doc else 'Hemocare Clinical Center, Pune',
+        city=user.city or 'Pune',
+        phone=user.phone or '+91-98221-44556',
+        email=user.email or f'{user.username}@hemocare.org',
+        qualification=c_doc.qualification if c_doc else 'MBBS, MD',
+        experience_yrs=c_doc.experience_years if c_doc else 10,
+        avatar_url='https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=300',
+        is_available=c_doc.is_available_today if c_doc else True,
+    )
+
+
+def _sync_doctor_users():
+    """Ensure every DOCTOR account has a DoctorEntity visible to patients."""
+    for u in User.objects.filter(role='DOCTOR'):
+        _get_or_create_doctor_entity(u)
+
+
 def patient_doctors_list(request):
+    _sync_doctor_users()
     city = request.GET.get('city')
     search = request.GET.get('search')
     user = get_user_from_request(request)
@@ -631,7 +671,14 @@ def patient_doctor_messages(request, doctor_id):
             message=message_text,
         )
 
-        # 2. Generate intelligent simulated doctor reply
+        # Real doctor accounts reply personally from the Doctor Dashboard.
+        if doctor.user_id:
+            return JsonResponse({
+                'success': True,
+                'message': user_msg.to_dict(),
+            }, status=201)
+
+        # 2. Fallback simulated reply for directory-only doctors without login accounts
         greetings = [
             f"Hello {request.user.first_name or 'there'}, Dr. {doctor.name.split()[-1]} here. ",
             f"Thank you for reaching out. This is Dr. {doctor.name.split()[-1]}. ",
@@ -688,6 +735,8 @@ def patient_meetings(request):
         doctor = DoctorEntity.objects.filter(id=doctor_id).first()
         if not doctor:
             return JsonResponse({'success': False, 'message': 'Selected doctor was not found.'}, status=404)
+        if not doctor.is_available:
+            return JsonResponse({'success': False, 'message': f'{doctor.name} is currently unavailable for new appointments.'}, status=400)
 
         try:
             scheduled_at = datetime.fromisoformat(scheduled_at_str.replace('Z', '+00:00'))
@@ -1248,6 +1297,269 @@ def patient_donations_api(request):
                 'status': donation.status,
                 'certificate_number': donation.certificate_number,
             },
+        }, status=201)
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+# =====================================================================
+# 13. DEDICATED DOCTOR PORTAL APIS
+# =====================================================================
+def _require_doctor_or_admin(user):
+    return user.role in ('DOCTOR', 'ADMIN') or user.is_superuser
+
+
+@csrf_exempt
+@jwt_required
+def doctor_profile_api(request):
+    if not _require_doctor_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Doctor access required.'}, status=403)
+
+    doc = _get_or_create_doctor_entity(request.user)
+
+    if request.method == 'GET':
+        return JsonResponse({'success': True, 'doctor': doc.to_dict()})
+
+    if request.method in ('PUT', 'PATCH', 'POST'):
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        if 'name' in body and str(body['name']).strip():
+            doc.name = str(body['name']).strip()
+        if 'specialty' in body and str(body['specialty']).strip():
+            doc.specialty = str(body['specialty']).strip()
+        if 'qualification' in body:
+            doc.qualification = str(body['qualification'] or '').strip()
+        if 'hospital_name' in body or 'hospitalName' in body:
+            doc.hospital_name = str(body.get('hospital_name') or body.get('hospitalName') or '').strip() or doc.hospital_name
+        if 'city' in body and str(body['city']).strip():
+            doc.city = str(body['city']).strip()
+            request.user.city = doc.city
+        if 'address' in body:
+            doc.address = str(body['address'] or '').strip()
+        if 'phone' in body:
+            doc.phone = str(body['phone'] or '').strip()
+            request.user.phone = doc.phone
+        if 'experience_yrs' in body or 'experienceYrs' in body:
+            try:
+                doc.experience_yrs = max(0, int(body.get('experience_yrs', body.get('experienceYrs'))))
+            except Exception:
+                pass
+        if 'is_available' in body or 'isAvailable' in body:
+            val = body.get('is_available', body.get('isAvailable'))
+            if isinstance(val, bool):
+                doc.is_available = val
+            elif isinstance(val, str):
+                doc.is_available = val.lower() in ('true', '1', 'yes')
+
+        doc.save()
+        request.user.save(update_fields=['city', 'phone'])
+
+        c_doc = getattr(request.user, 'doctor_profile', None)
+        if c_doc:
+            c_doc.qualification = doc.qualification or c_doc.qualification
+            c_doc.hospital_name = doc.hospital_name
+            c_doc.experience_years = doc.experience_yrs
+            c_doc.is_available_today = doc.is_available
+            c_doc.save()
+
+        return JsonResponse({
+            'success': True,
+            'message': 'Doctor profile & availability updated.',
+            'doctor': doc.to_dict(),
+        })
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+@jwt_required
+def doctor_appointments_api(request):
+    if not _require_doctor_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Doctor access required.'}, status=403)
+
+    doc = _get_or_create_doctor_entity(request.user)
+    meetings = PatientMeeting.objects.filter(doctor=doc).select_related('patient').order_by('-scheduled_at')
+
+    data = []
+    for m in meetings:
+        p = m.patient
+        item = m.to_dict()
+        item['patient'] = {
+            'id': str(p.id),
+            'name': p.get_full_name() or p.username,
+            'email': p.email,
+            'phone': p.phone,
+            'blood_group': p.blood_group,
+            'city': p.city,
+        }
+        data.append(item)
+
+    return JsonResponse({
+        'success': True,
+        'doctor': doc.to_dict(),
+        'appointments': data,
+    })
+
+
+@csrf_exempt
+@jwt_required
+def doctor_appointment_status_api(request, meeting_id):
+    if not _require_doctor_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Doctor access required.'}, status=403)
+    if request.method not in ('POST', 'PUT', 'PATCH'):
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+    doc = _get_or_create_doctor_entity(request.user)
+    meeting = PatientMeeting.objects.filter(id=meeting_id, doctor=doc).select_related('patient').first()
+    if not meeting:
+        return JsonResponse({'success': False, 'message': 'Appointment not found.'}, status=404)
+
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        body = request.POST.dict()
+
+    new_status = (body.get('status') or '').strip().upper()
+    if new_status not in ('SCHEDULED', 'ACCEPTED', 'COMPLETED', 'CANCELLED'):
+        return JsonResponse({'success': False, 'message': 'Invalid appointment status.'}, status=400)
+
+    meeting.status = new_status
+    if 'notes' in body and body['notes'] is not None:
+        meeting.notes = str(body['notes']).strip()
+    if 'joinLink' in body and str(body['joinLink']).strip():
+        meeting.join_link = str(body['joinLink']).strip()
+    meeting.save()
+
+    status_label = {
+        'ACCEPTED': 'accepted',
+        'COMPLETED': 'marked as completed',
+        'CANCELLED': 'declined/cancelled',
+    }.get(new_status, new_status.lower())
+
+    Notification.objects.create(
+        patient=meeting.patient,
+        type='meeting_reminder',
+        title=f'Appointment {new_status.title()} by {doc.name}',
+        message=f'{doc.name} has {status_label} your {meeting.mode} consultation scheduled for {meeting.scheduled_at.strftime("%b %d, %Y at %I:%M %p")}.',
+    )
+
+    return JsonResponse({
+        'success': True,
+        'message': f'Appointment {status_label}.',
+        'appointment': meeting.to_dict(),
+    })
+
+
+@csrf_exempt
+@jwt_required
+def doctor_patients_api(request):
+    if not _require_doctor_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Doctor access required.'}, status=403)
+
+    doc = _get_or_create_doctor_entity(request.user)
+    meeting_patient_ids = set(PatientMeeting.objects.filter(doctor=doc).values_list('patient_id', flat=True))
+    chat_patient_ids = set(DoctorChatMessage.objects.filter(doctor=doc).values_list('user_id', flat=True))
+    patient_ids = meeting_patient_ids | chat_patient_ids
+
+    patients = User.objects.filter(id__in=patient_ids).order_by('first_name', 'username')
+    result = []
+    for p in patients:
+        prof, _ = UserProfile.objects.get_or_create(user=p)
+        bmi = prof.calculate_bmi() if hasattr(prof, 'calculate_bmi') else prof.bmi
+        appts = PatientMeeting.objects.filter(doctor=doc, patient=p).order_by('-scheduled_at')
+        reports = PatientReport.objects.filter(user=p).order_by('-created_at')[:5]
+        last_msg = DoctorChatMessage.objects.filter(doctor=doc, user=p).order_by('-created_at').first()
+        unread_count = DoctorChatMessage.objects.filter(doctor=doc, user=p, sender='USER', read_at__isnull=True).count()
+
+        result.append({
+            'id': str(p.id),
+            'name': p.get_full_name() or p.username,
+            'username': p.username,
+            'email': p.email,
+            'phone': p.phone,
+            'blood_group': p.blood_group,
+            'city': p.city,
+            'profile': {
+                'dob': prof.dob.isoformat() if prof.dob else None,
+                'gender': prof.gender,
+                'weight_kg': prof.weight_kg,
+                'height_cm': prof.height_cm,
+                'bmi': bmi,
+                'address': prof.address,
+                'emergency_contact': prof.emergency_contact,
+                'conditions': prof.existing_conditions or '',
+                'allergies': prof.allergies or '',
+            },
+            'appointmentsCount': appts.count(),
+            'latestAppointment': appts.first().to_dict() if appts.exists() else None,
+            'reports': [r.to_dict() for r in reports],
+            'unreadMessages': unread_count,
+            'lastMessage': last_msg.to_dict() if last_msg else None,
+        })
+
+    return JsonResponse({
+        'success': True,
+        'patients': result,
+    })
+
+
+@csrf_exempt
+@jwt_required
+def doctor_patient_chat_api(request, patient_id):
+    if not _require_doctor_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Doctor access required.'}, status=403)
+
+    doc = _get_or_create_doctor_entity(request.user)
+    patient = User.objects.filter(id=patient_id).first()
+    if not patient:
+        return JsonResponse({'success': False, 'message': 'Patient not found.'}, status=404)
+
+    if request.method == 'GET':
+        DoctorChatMessage.objects.filter(
+            doctor=doc, user=patient, sender='USER', read_at__isnull=True
+        ).update(read_at=timezone.now())
+        msgs = DoctorChatMessage.objects.filter(doctor=doc, user=patient).order_by('created_at')
+        return JsonResponse({
+            'success': True,
+            'patient': {
+                'id': str(patient.id),
+                'name': patient.get_full_name() or patient.username,
+                'email': patient.email,
+                'blood_group': patient.blood_group,
+            },
+            'messages': [m.to_dict() for m in msgs],
+        })
+
+    if request.method == 'POST':
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        text = (body.get('message') or '').strip()
+        if not text:
+            return JsonResponse({'success': False, 'message': 'Message cannot be empty.'}, status=400)
+
+        msg = DoctorChatMessage.objects.create(
+            user=patient,
+            doctor=doc,
+            sender='DOCTOR',
+            message=text,
+        )
+
+        Notification.objects.create(
+            patient=patient,
+            type='doctor_message',
+            title=f'New Message from {doc.name}',
+            message=text[:140],
+        )
+
+        return JsonResponse({
+            'success': True,
+            'message': msg.to_dict(),
         }, status=201)
 
     return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)

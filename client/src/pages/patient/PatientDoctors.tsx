@@ -443,8 +443,17 @@ export const PatientDoctors: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Badges: Preferred or Source */}
+                    {/* Badges: Availability, Preferred or Source */}
                     <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                          doctor.is_available === false
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        }`}
+                      >
+                        {doctor.is_available === false ? 'Unavailable' : 'Available'}
+                      </span>
                       {isPreferred && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-100 text-river-800 border border-sky-200">
                           <Star className="w-3 h-3 fill-sky-500 text-sky-500" />
@@ -495,11 +504,13 @@ export const PatientDoctors: React.FC = () => {
                 <div className="p-3.5 bg-mist-50/70 border-t border-sky-100 space-y-2">
                   <div className="grid grid-cols-2 gap-2">
                     <button
+                      type="button"
+                      disabled={doctor.is_available === false}
                       onClick={() => handleBookMeeting(doctor)}
-                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-btn bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs shadow-soft hover-lift transition-calm"
+                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-btn bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs shadow-soft hover-lift transition-calm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                       <Calendar className="w-3.5 h-3.5" />
-                      <span>Book Meeting</span>
+                      <span>{doctor.is_available === false ? 'Unavailable' : 'Book Meeting'}</span>
                     </button>
                     <button
                       onClick={() => openDoctorChat(doctor)}

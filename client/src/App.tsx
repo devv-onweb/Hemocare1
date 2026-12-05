@@ -10,6 +10,7 @@ import ChatbotWidget from './components/ChatbotWidget.js';
 
 // Layout
 import UserLayout from './components/user/UserLayout.js';
+import DoctorLayout from './components/doctor/DoctorLayout.js';
 
 // Auth Pages
 import PatientLogin from './pages/PatientLogin.js';
@@ -30,6 +31,12 @@ import PatientCamps from './pages/patient/PatientCamps.js';
 import PatientNotifications from './pages/patient/PatientNotifications.js';
 import PatientProfile from './pages/patient/PatientProfile.js';
 import BloodBankPortal from './pages/patient/BloodBankPortal.js';
+
+// Dedicated Doctor Feature Pages
+import DoctorDashboard from './pages/doctor/DoctorDashboard.js';
+import DoctorPatients from './pages/doctor/DoctorPatients.js';
+import DoctorChats from './pages/doctor/DoctorChats.js';
+import DoctorProfile from './pages/doctor/DoctorProfile.js';
 
 const AppContent: React.FC = () => {
   return (
@@ -55,8 +62,19 @@ const AppContent: React.FC = () => {
           <Route path="/user/register" element={<PatientRegister />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
 
-          {/* Unified All-Role Portal Features */}
-          <Route element={<ProtectedRoute allowedRoles={['USER', 'PATIENT', 'ADMIN', 'HOSPITAL', 'DONOR', 'DOCTOR']} />}>
+          {/* Dedicated DOCTOR Portal (Clean clinical workspace, no patient-only features) */}
+          <Route element={<ProtectedRoute allowedRoles={['DOCTOR', 'ADMIN']} />}>
+            <Route path="/doctor" element={<DoctorLayout />}>
+              <Route index element={<Navigate to="/doctor/dashboard" replace />} />
+              <Route path="dashboard" element={<DoctorDashboard />} />
+              <Route path="chats" element={<DoctorChats />} />
+              <Route path="patients" element={<DoctorPatients />} />
+              <Route path="profile" element={<DoctorProfile />} />
+            </Route>
+          </Route>
+
+          {/* Unified Patient/User Portal Features */}
+          <Route element={<ProtectedRoute allowedRoles={['USER', 'PATIENT', 'ADMIN', 'HOSPITAL', 'DONOR']} />}>
             <Route path="/patient" element={<UserLayout />}>
               <Route index element={<Navigate to="/patient/dashboard" replace />} />
               <Route path="dashboard" element={<PatientDashboard />} />

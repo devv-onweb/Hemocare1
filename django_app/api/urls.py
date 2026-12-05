@@ -66,4 +66,11 @@ urlpatterns = [
     path('requests', views.blood_requests_api, name='api_blood_requests'),
     path('requests/<int:req_id>/fulfill', views.blood_request_fulfill_api, name='api_blood_request_fulfill'),
     path('requests/<int:req_id>/reject', views.blood_request_reject_api, name='api_blood_request_reject'),
+
+    # Dedicated Doctor Portal Endpoints
+    path('doctor/profile', views.doctor_profile_api, name='api_doctor_profile'),
+    path('doctor/appointments', views.doctor_appointments_api, name='api_doctor_appointments'),
+    path('doctor/appointments/<int:meeting_id>/status', views.doctor_appointment_status_api, name='api_doctor_appointment_status'),
+    path('doctor/patients', views.doctor_patients_api, name='api_doctor_patients'),
+    path('doctor/chats/<int:patient_id>', views.doctor_patient_chat_api, name='api_doctor_patient_chat'),
 ]

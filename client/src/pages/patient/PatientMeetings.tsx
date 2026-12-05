@@ -8,10 +8,13 @@ import {
   Plus,
   ExternalLink,
   AlertCircle,
+  MessageSquare,
+  Send,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
-import { Meeting, Doctor } from '../../types/index.js';
+import { Meeting, Doctor, DoctorMessage } from '../../types/index.js';
 
 export const PatientMeetings: React.FC = () => {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
@@ -29,10 +32,56 @@ export const PatientMeetings: React.FC = () => {
   const [meetingNotes, setMeetingNotes] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
+  // Appointment Doctor Chat State
+  const [chatDoctor, setChatDoctor] = useState<Doctor | null>(null);
+  const [chatMessages, setChatMessages] = useState<DoctorMessage[]>([]);
+  const [chatInput, setChatInput] = useState<string>('');
+  const [sendingChat, setSendingChat] = useState<boolean>(false);
+
   useEffect(() => {
     fetchMeetings();
     fetchDoctors();
   }, []);
+
+  const loadDoctorChat = async (doctorId: string) => {
+    try {
+      const res = await axiosClient.get<{ success: boolean; messages: DoctorMessage[] }>(
+        `/patient/doctors/${doctorId}/messages`
+      );
+      if (res.data?.success) setChatMessages(res.data.messages || []);
+    } catch {
+      setChatMessages([]);
+    }
+  };
+
+  useEffect(() => {
+    if (!chatDoctor) return;
+    loadDoctorChat(chatDoctor.id);
+    const interval = setInterval(() => loadDoctorChat(chatDoctor.id), 5000);
+    return () => clearInterval(interval);
+  }, [chatDoctor]);
+
+  const handleSendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!chatDoctor || !chatInput.trim()) return;
+    try {
+      setSendingChat(true);
+      const text = chatInput.trim();
+      setChatInput('');
+      const res = await axiosClient.post<{ success: boolean; message: DoctorMessage; reply?: DoctorMessage }>(
+        `/patient/doctors/${chatDoctor.id}/messages`,
+        { message: text }
+      );
+      if (res.data?.success) {
+        if (res.data.message) setChatMessages((prev) => [...prev, res.data.message]);
+        if (res.data.reply) setChatMessages((prev) => [...prev, res.data.reply!]);
+      }
+    } catch {
+      toast.error('Failed to send message.');
+    } finally {
+      setSendingChat(false);
+    }
+  };
 
   const fetchMeetings = async () => {
     try {
@@ -234,7 +283,7 @@ export const PatientMeetings: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-2 space-y-2">
                   {meeting.mode === 'VIDEO' ? (
                     <a
                       href={meeting.joinLink || 'https://meet.google.com/new'}
@@ -250,6 +299,17 @@ export const PatientMeetings: React.FC = () => {
                     <div className="text-center text-[11px] text-ink-500 py-1">
                       In-Clinic Visit at {meeting.doctor?.hospital_name || 'Designated Bay'}
                     </div>
+                  )}
+
+                  {meeting.doctor && (
+                    <button
+                      type="button"
+                      onClick={() => setChatDoctor(meeting.doctor!)}
+                      className="w-full flex items-center justify-center gap-1.5 py-2 rounded-btn bg-white hover:bg-sky-50 text-river-700 border border-sky-200 font-semibold text-xs transition-calm cursor-pointer"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>Chat with Doctor</span>
+                    </button>
                   )}
                 </div>
               </div>
@@ -368,6 +428,73 @@ export const PatientMeetings: React.FC = () => {
                   {submitting ? 'Confirming...' : 'Book'}
                 </button>
               </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Direct Doctor Chat Modal */}
+      {chatDoctor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-900/40 backdrop-blur-xs">
+          <div role="dialog" aria-modal="true" aria-labelledby="appt-chat-title" className="bg-white rounded-3xl max-w-md w-full shadow-soft-lg border border-sky-100 overflow-hidden flex flex-col max-h-[80vh]">
+            <div className="px-5 py-4 border-b border-sky-100 bg-mist-50 flex items-center justify-between">
+              <div>
+                <h3 id="appt-chat-title" className="font-heading font-semibold text-sm text-ink-900">
+                  {chatDoctor.name}
+                </h3>
+                <p className="text-[11px] text-river-600">{chatDoctor.specialty}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close chat"
+                onClick={() => setChatDoctor(null)}
+                className="p-1.5 rounded-btn bg-white text-ink-600 hover:bg-mist-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 p-4 space-y-2.5 overflow-y-auto bg-slate-50/40 min-h-[260px]">
+              {chatMessages.length === 0 ? (
+                <p className="text-xs text-ink-500 text-center py-10">
+                  Start a conversation with {chatDoctor.name} regarding your appointment.
+                </p>
+              ) : (
+                chatMessages.map((m) => (
+                  <div key={m.id} className={`flex ${m.sender === 'USER' ? 'justify-end' : 'justify-start'}`}>
+                    <div
+                      className={`max-w-[80%] px-3.5 py-2 rounded-2xl text-xs ${
+                        m.sender === 'USER'
+                          ? 'bg-sky-500 text-white rounded-br-sm'
+                          : 'bg-white border border-sky-100 text-ink-800 rounded-bl-sm'
+                      }`}
+                    >
+                      <p>{m.message}</p>
+                      <span className={`block text-[10px] mt-1 ${m.sender === 'USER' ? 'text-sky-100' : 'text-ink-400'}`}>
+                        {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <form onSubmit={handleSendChat} className="p-3 border-t border-sky-100 bg-white flex items-center gap-2">
+              <input
+                type="text"
+                aria-label="Message doctor"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder="Type your message to the doctor..."
+                className="flex-1 px-3 py-2 bg-mist-50 border border-sky-100 rounded-btn text-xs focus:outline-none focus:ring-2 focus:ring-sky-400"
+              />
+              <button
+                type="submit"
+                disabled={sendingChat || !chatInput.trim()}
+                className="px-3.5 py-2 rounded-btn bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Send</span>
+              </button>
             </form>
           </div>
         </div>

@@ -29,9 +29,9 @@ export const PatientLogin: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // If already authenticated, redirect to dashboard
+  // If already authenticated, redirect to role dashboard
   if (isAuthenticated && user) {
-    return <Navigate to="/patient/dashboard" replace />;
+    return <Navigate to={user.role === 'DOCTOR' ? '/doctor/dashboard' : '/patient/dashboard'} replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -40,10 +40,11 @@ export const PatientLogin: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      await login(email, password);
+      const loggedInUser = await login(email, password);
       toast.success('Welcome back!', { id: 'login-success' });
       const from = (location.state as any)?.from?.pathname;
-      navigate(from || '/patient/dashboard', { replace: true });
+      const defaultPath = loggedInUser?.role === 'DOCTOR' ? '/doctor/dashboard' : '/patient/dashboard';
+      navigate(from || defaultPath, { replace: true });
     } catch (err: any) {
       const msg = err.message || 'Authentication failed. Please check your email and password.';
       setError(msg);
