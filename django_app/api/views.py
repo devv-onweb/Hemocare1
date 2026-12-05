@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
+from django.db import connection
 from django.db.models import Q
 
 from accounts.models import UserProfile
@@ -86,7 +87,7 @@ def health_check(request):
     return JsonResponse({
         'status': 'ok',
         'message': 'Hemocare Management System Python API is online and operational.',
-        'database': 'sqlite3',
+        'database': connection.vendor,
         'timestamp': datetime.utcnow().isoformat(),
     })
 

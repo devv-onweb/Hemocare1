@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.generic import RedirectView
 from django.views.static import serve
 
 from accounts import views as acc_views
@@ -30,6 +31,8 @@ urlpatterns = [
     path('profile/', acc_views.profile_view, name='profile'),
     path('dashboard/', acc_views.dashboard_dispatcher_view, name='dashboard'),
     path('dashboard/patient/', acc_views.patient_dashboard_view, name='patient_dashboard'),
+    path('patient/dashboard/', RedirectView.as_view(pattern_name='patient_dashboard', permanent=False)),
+    path('patient/dashboard', RedirectView.as_view(pattern_name='patient_dashboard', permanent=False)),
     path('dashboard/donor/', acc_views.donor_dashboard_view, name='donor_dashboard'),
     path('dashboard/doctor/', acc_views.doctor_dashboard_view, name='doctor_dashboard'),
 

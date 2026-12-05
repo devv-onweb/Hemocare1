@@ -210,10 +210,16 @@ export const StaffLogin: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-medium text-ink-700 mb-1">Email</label>
+                <label htmlFor="staff-identifier" className="block text-xs font-medium text-ink-700 mb-1">Email or Username</label>
                 <input
-                  type="email"
+                  id="staff-identifier"
+                  name="username"
+                  type="text"
                   required
+                  autoComplete="username"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
@@ -221,10 +227,13 @@ export const StaffLogin: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ink-700 mb-1">Password</label>
+                <label htmlFor="staff-password" className="block text-xs font-medium text-ink-700 mb-1">Password</label>
                 <input
+                  id="staff-password"
+                  name="password"
                   type="password"
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"

@@ -28,6 +28,7 @@ import PatientOrders from './pages/patient/PatientOrders.js';
 import PatientCamps from './pages/patient/PatientCamps.js';
 import PatientNotifications from './pages/patient/PatientNotifications.js';
 import PatientProfile from './pages/patient/PatientProfile.js';
+import BloodBankPortal from './pages/patient/BloodBankPortal.js';
 
 const AppContent: React.FC = () => {
   return (
@@ -52,8 +53,8 @@ const AppContent: React.FC = () => {
           <Route path="/patient/register" element={<PatientRegister />} />
           <Route path="/user/register" element={<PatientRegister />} />
 
-          {/* Dedicated PATIENT & USER Role Features */}
-          <Route element={<ProtectedRoute allowedRoles={['USER', 'PATIENT', 'ADMIN', 'HOSPITAL', 'DONOR']} />}>
+          {/* Unified All-Role Portal Features */}
+          <Route element={<ProtectedRoute allowedRoles={['USER', 'PATIENT', 'ADMIN', 'HOSPITAL', 'DONOR', 'DOCTOR']} />}>
             <Route path="/patient" element={<UserLayout />}>
               <Route index element={<Navigate to="/patient/dashboard" replace />} />
               <Route path="dashboard" element={<PatientDashboard />} />
@@ -64,6 +65,7 @@ const AppContent: React.FC = () => {
               <Route path="medicines" element={<PatientMedicines />} />
               <Route path="orders" element={<PatientOrders />} />
               <Route path="camps" element={<PatientCamps />} />
+              <Route path="blood-bank" element={<BloodBankPortal />} />
               <Route path="notifications" element={<PatientNotifications />} />
               <Route path="profile" element={<PatientProfile />} />
             </Route>
@@ -79,6 +81,7 @@ const AppContent: React.FC = () => {
               <Route path="medicines" element={<PatientMedicines />} />
               <Route path="orders" element={<PatientOrders />} />
               <Route path="camps" element={<PatientCamps />} />
+              <Route path="blood-bank" element={<BloodBankPortal />} />
               <Route path="notifications" element={<PatientNotifications />} />
               <Route path="profile" element={<PatientProfile />} />
             </Route>

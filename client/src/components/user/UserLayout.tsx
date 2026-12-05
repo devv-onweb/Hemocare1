@@ -108,6 +108,13 @@ export const UserLayout: React.FC = () => {
       badge: null,
     },
     {
+      label: 'Blood Bank',
+      path: '/patient/blood-bank',
+      icon: Droplet,
+      badge: 'Live',
+      badgeColor: 'bg-rose-100 text-rose-700 font-semibold',
+    },
+    {
       label: 'Notifications',
       path: '/patient/notifications',
       icon: Bell,

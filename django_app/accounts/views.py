@@ -58,14 +58,22 @@ def login_view(request):
         return redirect('dashboard')
 
     if request.method == 'POST':
-        form = AuthenticationForm(request, data=request.POST)
+        post_data = request.POST.copy()
+        identifier = (post_data.get('username') or '').strip()
+        if '@' in identifier:
+            from django.contrib.auth import get_user_model
+            matched = get_user_model().objects.filter(email__iexact=identifier).first()
+            if matched:
+                post_data['username'] = matched.username
+
+        form = AuthenticationForm(request, data=post_data)
         if form.is_valid():
             user = form.get_user()
             login(request, user)
             messages.success(request, f"Signed in successfully as {user.get_full_name() or user.username} ({user.get_role_display()})")
             return redirect('dashboard')
         else:
-            messages.error(request, "Invalid username or password. Please try again.")
+            messages.error(request, "Invalid username/email or password. Please try again.")
     else:
         form = AuthenticationForm()
 

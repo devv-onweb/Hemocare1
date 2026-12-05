@@ -53,12 +53,6 @@ export const PatientLogin: React.FC = () => {
     }
   };
 
-  const fillDemo = () => {
-    setEmail('user@hemocare.org');
-    setPassword('UserPassword123!');
-    setError(null);
-  };
-
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-gradient-to-b from-sky-50 via-mist-50 to-white">
       <div className="w-full max-w-5xl bg-white rounded-3xl shadow-soft-lg border border-sky-100/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
@@ -132,23 +126,37 @@ export const PatientLogin: React.FC = () => {
               </p>
             </div>
 
-            {/* Quick Demo Pill */}
-            <div className="p-3 rounded-xl bg-sky-50/80 border border-sky-100 flex items-center justify-between text-xs">
-              <div>
-                <span className="font-medium text-river-700">Demo Patient:</span>
-                <p className="text-[11px] text-ink-600 font-mono">user@hemocare.org</p>
+            {/* Quick Demo Role Switcher */}
+            <div className="p-3 rounded-xl bg-sky-50/80 border border-sky-100 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-river-700">Quick Demo Sign-In (Unified DB):</span>
+                <span className="text-[11px] text-ink-500 font-mono truncate max-w-[140px]">{email}</span>
               </div>
-              <button
-                type="button"
-                onClick={fillDemo}
-                className="px-2.5 py-1 rounded-btn bg-white hover:bg-sky-100 text-sky-600 border border-sky-200 font-medium text-xs transition-calm cursor-pointer"
-              >
-                Auto Fill
-              </button>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: 'Patient', u: 'user@hemocare.org', p: 'UserPassword123!' },
+                  { label: 'Donor', u: 'rahul_donor', p: 'donor123' },
+                  { label: 'Doctor', u: 'dr_sharma', p: 'doctor123' },
+                  { label: 'Admin', u: 'admin', p: 'admin123' },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setEmail(preset.u);
+                      setPassword(preset.p);
+                      setError(null);
+                    }}
+                    className="px-2.5 py-1 rounded-btn bg-white hover:bg-sky-100 text-sky-700 border border-sky-200 font-medium text-[11px] transition-calm cursor-pointer"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {error && (
-              <div className="p-3.5 rounded-card bg-rose-50 border border-rose-100 text-danger text-xs flex items-start gap-2">
+              <div role="alert" aria-live="polite" className="p-3.5 rounded-card bg-rose-50 border border-rose-100 text-danger text-xs flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -156,31 +164,40 @@ export const PatientLogin: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-ink-700 mb-1.5">
-                  Email Address
+                <label htmlFor="login-identifier" className="block text-xs font-medium text-ink-700 mb-1.5">
+                  Email or Username
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-ink-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
-                    type="email"
+                    id="login-identifier"
+                    name="username"
+                    type="text"
                     required
+                    autoComplete="username"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="user@hemocare.org"
+                    placeholder="user@hemocare.org or priya_patient"
                     className="w-full pl-10 pr-3.5 py-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:bg-white transition-calm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ink-700 mb-1.5">
+                <label htmlFor="login-password" className="block text-xs font-medium text-ink-700 mb-1.5">
                   Password
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-ink-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
+                    id="login-password"
+                    name="password"
                     type="password"
                     required
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"

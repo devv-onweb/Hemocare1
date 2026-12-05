@@ -27,13 +27,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles, ch
   }
 
   if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
-    // Redirect to user's authorized role home
-    let target = '/login';
-    if (user.role === 'ADMIN') target = '/admin-dashboard';
-    else if (user.role === 'DONOR') target = '/donor-dashboard';
-    else if (user.role === 'PATIENT') target = '/patient-dashboard';
-
-    return <Navigate to={target} replace />;
+    return <Navigate to="/patient/dashboard" replace />;
   }
 
   return children ? <>{children}</> : <Outlet />;
