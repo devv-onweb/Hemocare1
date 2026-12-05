@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Schedule Blood Donation — Hemocare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <div class="hemo-card p-4 p-md-5 bg-white shadow-sm border-0">
+        <div class="text-center mb-4">
+          <div class="bg-danger text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 55px; height: 55px;">
+            <i class="fa-solid fa-hand-holding-droplet fa-2x"></i>
+          </div>
+          <h3 class="fw-extrabold text-dark">Schedule Voluntary Blood Donation</h3>
+          <p class="text-muted small">Your single donation can save up to 3 lives across Pune hospitals</p>
+        </div>
+
+        <!-- Eligibility Reminder -->
+        <div class="p-3 bg-light rounded-3 border small mb-4">
+          <div class="fw-bold text-dark mb-1"><i class="fa-solid fa-circle-check text-success me-1"></i> Quick Eligibility Checklist:</div>
+          <ul class="mb-0 ps-3 text-muted">
+            <li>Age between 18 and 65 years, weight at least 45 kg.</li>
+            <li>Hemoglobin level >= 12.5 g/dL.</li>
+            <li>Minimum 56 days since your previous whole blood donation.</li>
+          </ul>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+          {{ form|crispy }}
+
+          <div class="d-grid mt-4">
+            <button type="submit" class="btn btn-danger btn-lg rounded-pill fw-bold shadow-sm">
+              <i class="fa-solid fa-calendar-check me-2"></i> Confirm Donation Appointment
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,210 @@
+from django.shortcuts import render, redirect
+from django.contrib.auth import login, logout
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from .forms import UserRegistrationForm, UserProfileForm
+from .models import UserProfile
+from bloodbank.models import BloodInventory, BloodCamp, BloodRequest, Donation, sync_inventory_counts
+from telemetry.models import LabReport, VitalsLog
+from consultations.models import Appointment, Doctor
+from pharmacy.models import MedicineOrder, Medicine
+from datetime import date
+
+def home_view(request):
+    sync_inventory_counts()
+    inventory = BloodInventory.objects.all().order_by('blood_group')
+    upcoming_camps = BloodCamp.objects.filter(date__gte=date.today()).order_by('date')[:3]
+    doctors = Doctor.objects.all()[:4]
+    medicines = Medicine.objects.all()[:4]
+    recent_emergency = BloodRequest.objects.filter(urgency__in=['URGENT', 'CRITICAL'], status__in=['PENDING', 'APPROVED']).order_by('-created_at')[:3]
+
+    total_donors = Donation.objects.filter(status='COMPLETED').values('donor').distinct().count()
+    total_units_stocked = sum(i.units_available for i in inventory)
+
+    context = {
+        'inventory': inventory,
+        'upcoming_camps': upcoming_camps,
+        'doctors': doctors,
+        'medicines': medicines,
+        'recent_emergency': recent_emergency,
+        'total_donors': total_donors,
+        'total_units_stocked': total_units_stocked,
+    }
+    return render(request, 'home.html', context)
+
+
+def register_view(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        form = UserRegistrationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(request, f"Welcome to Hemocare, {user.first_name}! Your account as {user.get_role_display()} is ready.")
+            return redirect('dashboard')
+        else:
+            messages.error(request, "Please correct the errors in the form below.")
+    else:
+        form = UserRegistrationForm()
+
+    return render(request, 'accounts/register.html', {'form': form})
+
+
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            user = form.get_user()
+            login(request, user)
+            messages.success(request, f"Signed in successfully as {user.get_full_name() or user.username} ({user.get_role_display()})")
+            return redirect('dashboard')
+        else:
+            messages.error(request, "Invalid username or password. Please try again.")
+    else:
+        form = AuthenticationForm()
+
+    return render(request, 'accounts/login.html', {'form': form})
+
+
+def logout_view(request):
+    logout(request)
+    messages.info(request, "You have been logged out of Hemocare.")
+    return redirect('home')
+
+
+@login_required
+def profile_view(request):
+    profile, created = UserProfile.objects.get_or_create(user=request.user)
+    if request.method == 'POST':
+        form = UserProfileForm(request.POST, instance=profile)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Your medical profile and vital parameters have been updated successfully.")
+            return redirect('profile')
+    else:
+        form = UserProfileForm(instance=profile)
+
+    return render(request, 'accounts/profile.html', {'form': form, 'profile': profile})
+
+
+@login_required
+def dashboard_dispatcher_view(request):
+    user = request.user
+    if user.role == 'ADMIN' or user.is_superuser:
+        return redirect('admin_command_center')
+    elif user.role == 'DONOR':
+        return redirect('donor_dashboard')
+    elif user.role == 'DOCTOR':
+        return redirect('doctor_dashboard')
+    else: # PATIENT default
+        return redirect('patient_dashboard')
+
+
+@login_required
+def patient_dashboard_view(request):
+    user = request.user
+    if user.role not in ['PATIENT', 'ADMIN'] and not user.is_superuser:
+        return redirect('dashboard')
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    recent_reports = LabReport.objects.filter(patient=user).order_by('-test_date', '-created_at')[:3]
+    latest_vitals = VitalsLog.objects.filter(patient=user).order_by('-recorded_at').first()
+    my_requests = BloodRequest.objects.filter(requester=user).order_by('-created_at')[:4]
+    upcoming_appointments = Appointment.objects.filter(
+        patient=user, appointment_date__gte=date.today(), status='SCHEDULED'
+    ).order_by('appointment_date')[:3]
+    recent_orders = MedicineOrder.objects.filter(patient=user).order_by('-created_at')[:3]
+
+    latest_report = recent_reports[0] if recent_reports else None
+
+    context = {
+        'profile': profile,
+        'recent_reports': recent_reports,
+        'latest_report': latest_report,
+        'latest_vitals': latest_vitals,
+        'my_requests': my_requests,
+        'upcoming_appointments': upcoming_appointments,
+        'recent_orders': recent_orders,
+    }
+    return render(request, 'dashboard/patient_dashboard.html', context)
+
+
+@login_required
+def donor_dashboard_view(request):
+    user = request.user
+    if user.role not in ['DONOR', 'ADMIN'] and not user.is_superuser:
+        return redirect('dashboard')
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    donations = Donation.objects.filter(donor=user).order_by('-donation_date', '-created_at')
+    completed_donations = donations.filter(status='COMPLETED')
+    total_donations = completed_donations.count()
+    lives_saved = total_donations * 3 # Standard clinical metric: 1 unit saves up to 3 lives
+
+    # 56-day donation interval calculation
+    last_donation = completed_donations.first()
+    is_eligible = True
+    days_remaining = 0
+
+    if last_donation:
+        delta_days = (date.today() - last_donation.donation_date).days
+        if delta_days < 56:
+            is_eligible = False
+            days_remaining = 56 - delta_days
+    elif profile.last_donation_date:
+        delta_days = (date.today() - profile.last_donation_date).days
+        if delta_days < 56:
+            is_eligible = False
+            days_remaining = 56 - delta_days
+
+    total_attempts = donations.exclude(status='PENDING').count()
+    reliability_score = round((total_donations / total_attempts) * 100) if total_attempts > 0 else 100
+
+    upcoming_camps = BloodCamp.objects.filter(date__gte=date.today()).order_by('date')[:4]
+    urgent_requests = BloodRequest.objects.filter(status__in=['PENDING', 'APPROVED']).order_by('-created_at')[:4]
+
+    context = {
+        'profile': profile,
+        'donations': donations,
+        'total_donations': total_donations,
+        'lives_saved': lives_saved,
+        'is_eligible': is_eligible,
+        'days_remaining': days_remaining,
+        'reliability_score': reliability_score,
+        'upcoming_camps': upcoming_camps,
+        'urgent_requests': urgent_requests,
+    }
+    return render(request, 'dashboard/donor_dashboard.html', context)
+
+
+@login_required
+def doctor_dashboard_view(request):
+    user = request.user
+    if user.role not in ['DOCTOR', 'ADMIN'] and not user.is_superuser:
+        messages.error(request, "Access restricted to registered medical specialists.")
+        return redirect('dashboard')
+
+    try:
+        doctor = user.doctor_profile
+    except Doctor.DoesNotExist:
+        doctor = Doctor.objects.create(user=user, specialty='GENERAL_PHYSICIAN')
+
+    today_appointments = Appointment.objects.filter(
+        doctor=doctor, appointment_date=date.today()
+    ).exclude(status='CANCELLED').order_by('appointment_time')
+    upcoming_appointments = Appointment.objects.filter(
+        doctor=doctor, appointment_date__gt=date.today()
+    ).exclude(status='CANCELLED').order_by('appointment_date')
+    recent_patient_reports = LabReport.objects.all().order_by('-test_date', '-created_at')[:6]
+
+    context = {
+        'doctor': doctor,
+        'today_appointments': today_appointments,
+        'upcoming_appointments': upcoming_appointments,
+        'recent_patient_reports': recent_patient_reports,
+    }
+    return render(request, 'dashboard/doctor_dashboard.html', context)

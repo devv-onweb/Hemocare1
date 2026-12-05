@@ -16,3 +16,9 @@ client/.vite/
 .idea/
 Thumbs.db
 tmp/
+__pycache__/
+*.py[cod]
+*.sqlite3
+django_app/staticfiles/
+django_app/media/
+backend_submission.zip

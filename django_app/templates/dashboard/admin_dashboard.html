@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Emergency Command Center & FEFO Inventory — Hemocare Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-lg-5 py-4">
+
+  <!-- Command Center Header -->
+  <div class="hemo-card p-4 bg-dark text-white shadow-sm mb-4 border-0">
+    <div class="row align-items-center g-3">
+      <div class="col-md-8">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center pulse-emergency" style="width: 55px; height: 55px;">
+            <i class="fa-solid fa-tower-broadcast fa-2x"></i>
+          </div>
+          <div>
+            <div class="d-flex align-items-center gap-2">
+              <h3 class="fw-bold mb-0 text-white">Emergency Command Center</h3>
+              <span class="badge bg-danger rounded-pill">Pune Central Node</span>
+            </div>
+            <div class="text-white-50 small">
+              Real-time Blood Reserve: <strong class="text-white">{{ total_units }} Units</strong> across 8 Blood Groups • First-Expiry-First-Out (FEFO) Dispatch Active
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 text-md-end">
+        <a href="/admin/" target="_blank" class="btn btn-outline-light rounded-pill fw-semibold me-2">
+          <i class="fa-solid fa-database me-1"></i> Django ORM Admin
+        </a>
+        <a href="{% url 'blood_inventory' %}" class="btn btn-danger rounded-pill fw-bold">
+          <i class="fa-solid fa-layer-group me-1"></i> Stock Matrix
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Critical Stock Alerts -->
+  {% if critical_alerts %}
+    <div class="alert alert-danger border-0 rounded-3 shadow-sm mb-4 d-flex align-items-center gap-3">
+      <i class="fa-solid fa-triangle-exclamation fa-2x text-danger"></i>
+      <div>
+        <h6 class="fw-bold mb-1">CRITICAL BLOOD DEFICIT ALERT:</h6>
+        <div class="small">
+          Immediate shortage detected for:
+          {% for alert in critical_alerts %}
+            <span class="badge bg-danger text-white me-1">{{ alert.get_short_name }} ({{ alert.units_available }} units left)</span>
+          {% endfor %}
+          — Activate Pune donor emergency broadcast or transfer units.
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Live Stock Matrix Grid -->
+  <div class="row g-3 mb-4">
+    {% for inv in inventories %}
+      <div class="col-xl-3 col-md-6">
+        <div class="hemo-card p-3 bg-white border {% if inv.units_available <= inv.critical_threshold %}border-danger border-2{% endif %}">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="badge bg-dark rounded-pill px-3 py-1 fs-6">{{ inv.get_short_name }}</span>
+            <span class="badge {% if inv.get_status == 'SUFFICIENT' %}bg-success{% elif inv.get_status == 'LOW' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+              {{ inv.get_status }}
+            </span>
+          </div>
+          <div class="d-flex justify-content-between align-items-baseline">
+            <span class="display-6 fw-bold {% if inv.units_available <= inv.critical_threshold %}text-danger{% else %}text-dark{% endif %}">{{ inv.units_available }}</span>
+            <span class="text-muted small">Threshold: {{ inv.critical_threshold }} units</span>
+          </div>
+          <div class="progress mt-2" style="height: 6px;">
+            <div class="progress-bar {% if inv.units_available <= inv.critical_threshold %}bg-danger{% else %}bg-success{% endif %}" role="progressbar" style="width: {% widthratio inv.units_available 30 100 %}%;"></div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="row g-4">
+    <!-- Left Column: Pending Requisitions -->
+    <div class="col-lg-7">
+      <div class="hemo-card p-4 bg-white shadow-sm mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="fa-solid fa-truck-medical text-danger me-2"></i>Emergency Blood Requisition Queue</h5>
+          <span class="badge bg-danger">{{ pending_requests.count }} Pending</span>
+        </div>
+
+        {% if pending_requests %}
+          <div class="d-flex flex-column gap-3">
+            {% for req in pending_requests %}
+              <div class="p-3 border rounded-3 bg-light">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <span class="badge bg-dark me-1">{{ req.get_blood_group_display }}</span>
+                    <strong class="fs-6">{{ req.units_requested }} Unit(s) needed for {{ req.patient_name }}</strong>
+                    <span class="badge {% if req.urgency == 'CRITICAL' %}bg-danger pulse-emergency{% else %}bg-warning text-dark{% endif %} ms-1">{{ req.get_urgency_display }}</span>
+                  </div>
+                  <span class="small text-muted">{{ req.created_at|date:"d M, H:i" }}</span>
+                </div>
+
+                <div class="small text-secondary mb-2">
+                  <i class="fa-solid fa-hospital me-1"></i> Hospital: <strong>{{ req.hospital_name }}</strong> ({{ req.hospital_city }})<br>
+                  Doctor: {{ req.doctor_in_charge|default:'Emergency Duty' }} • Clinical Reason: <i>{{ req.clinical_reason }}</i>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                  <div class="small text-muted">
+                    Compatible Donors: 
+                    {% for cg in req.get_compatible_donor_groups %}
+                      <span class="badge bg-secondary me-1">{{ cg }}</span>
+                    {% endfor %}
+                  </div>
+                  <div class="d-flex gap-2">
+                    <form method="post" action="{% url 'admin_fulfill_request' req.id %}" onsubmit="return confirm('Fulfill this request using FEFO (First-Expiry-First-Out) batch allocation?')">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold">
+                        <i class="fa-solid fa-boxes-packing me-1"></i> FEFO Fulfill & Dispatch
+                      </button>
+                    </form>
+                    <form method="post" action="{% url 'admin_reject_request' req.id %}" onsubmit="return confirm('Reject this blood requisition?')">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                        <i class="fa-solid fa-xmark me-1"></i> Reject
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="p-4 bg-light rounded-3 text-center text-muted">
+            <i class="fa-solid fa-circle-check text-success fa-2x mb-2"></i>
+            <p class="mb-0">All emergency blood requisitions have been fulfilled.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Pending Donor Donation Verifications -->
+      <div class="hemo-card p-4 bg-white shadow-sm">
+        <h5 class="fw-bold mb-3"><i class="fa-solid fa-hand-holding-droplet text-danger me-2"></i>Donor Donations Awaiting Clinical Verification</h5>
+
+        {% if pending_donations %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Donor</th>
+                  <th>Blood Group</th>
+                  <th>Hb (g/dL)</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for d in pending_donations %}
+                  <tr>
+                    <td class="fw-bold">{{ d.donor.get_full_name|default:d.donor.username }}</td>
+                    <td><span class="badge bg-danger">{{ d.get_blood_group_display }}</span></td>
+                    <td>{{ d.hemoglobin_level|default:'13.5' }} g/dL</td>
+                    <td>{{ d.donation_date|date:"d M Y" }}</td>
+                    <td>
+                      <div class="d-flex gap-1">
+                        <form method="post" action="{% url 'admin_approve_donation' d.id %}">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">
+                            <i class="fa-solid fa-check me-1"></i> Verify & Credit
+                          </button>
+                        </form>
+                        <form method="post" action="{% url 'admin_reject_donation' d.id %}">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Defer / Reject">
+                            <i class="fa-solid fa-ban"></i>
+                          </button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No pending donations awaiting verification.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Column: FEFO Traceable Unit Inventory -->
+    <div class="col-lg-5">
+      <div class="hemo-card p-4 bg-white shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="fa-solid fa-barcode text-primary me-2"></i>FEFO Traceable Unit Bay</h5>
+          <span class="small text-muted">Sorted by Expiry</span>
+        </div>
+        <p class="small text-muted mb-3">Units are automatically dispatched in order of closest expiration date (First-Expiry-First-Out).</p>
+
+        <div class="d-flex flex-column gap-2" style="max-height: 540px; overflow-y: auto;">
+          {% for unit in fefo_units %}
+            <div class="p-3 border rounded-3 d-flex justify-content-between align-items-center small bg-light">
+              <div>
+                <div class="fw-bold">Bag: {{ unit.unit_code|slice:":8" }}</div>
+                <div class="text-muted">Location: {{ unit.storage_location }}</div>
+              </div>
+              <div class="text-center">
+                <span class="badge bg-danger">{{ unit.get_blood_group_display }}</span>
+              </div>
+              <div class="text-end">
+                <div class="fw-bold {% if unit.days_until_expiry <= 10 %}text-danger{% else %}text-success{% endif %}">
+                  {{ unit.days_until_expiry }} Days Left
+                </div>
+                <div class="text-muted" style="font-size: 0.75rem;">Exp: {{ unit.expiry_date|date:"d M Y" }}</div>
+              </div>
+            </div>
+          {% empty %}
+            <p class="text-muted small mb-0">No active blood units in cold storage.</p>
+          {% endfor %}
+        </div>
+        {% if expired_units_count > 0 %}
+          <div class="mt-3 small text-muted border-top pt-2">
+            <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i> {{ expired_units_count }} expired unit(s) automatically quarantined out of active FEFO dispatch.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Pharmacy Cold-Chain Dispatch & Camp Scheduler -->
+  <div class="row g-4 mt-1">
+    <div class="col-lg-7">
+      <div class="hemo-card p-4 bg-white shadow-sm">
+        <h5 class="fw-bold mb-3"><i class="fa-solid fa-truck-fast text-success me-2"></i>Cold-Chain Pharmacy Dispatch Manager</h5>
+        {% if active_orders %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Order #</th>
+                  <th>Patient</th>
+                  <th>Total</th>
+                  <th>Current Status</th>
+                  <th>Update Dispatch</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ord in active_orders %}
+                  <tr>
+                    <td class="fw-bold">{{ ord.order_number }}</td>
+                    <td>{{ ord.patient.get_full_name|default:ord.patient.username }}</td>
+                    <td>₹{{ ord.total_amount }}</td>
+                    <td><span class="badge bg-primary">{{ ord.get_delivery_status_display }}</span></td>
+                    <td>
+                      <form method="post" action="{% url 'admin_update_order_status' ord.id %}" class="d-flex gap-1">
+                        {% csrf_token %}
+                        <select name="delivery_status" class="form-select form-select-sm">
+                          {% for code, label in order_status_choices %}
+                            <option value="{{ code }}" {% if ord.delivery_status == code %}selected{% endif %}>{{ label }}</option>
+                          {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">Save</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No active pharmacy orders pending dispatch.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="hemo-card p-4 bg-white shadow-sm">
+        <h5 class="fw-bold mb-3"><i class="fa-solid fa-tent text-danger me-2"></i>Schedule New Blood Camp</h5>
+        <form method="post" action="{% url 'admin_create_camp' %}">
+          {% csrf_token %}
+          <div class="row g-2 small">
+            <div class="col-12">{{ camp_form.name }}</div>
+            <div class="col-6">{{ camp_form.organizer }}</div>
+            <div class="col-6">{{ camp_form.city }}</div>
+            <div class="col-12">{{ camp_form.address }}</div>
+            <div class="col-6">{{ camp_form.date }}</div>
+            <div class="col-6">{{ camp_form.target_units }}</div>
+            <div class="col-4">{{ camp_form.start_time }}</div>
+            <div class="col-4">{{ camp_form.end_time }}</div>
+            <div class="col-4">{{ camp_form.contact }}</div>
+          </div>
+          <div class="d-grid mt-3">
+            <button type="submit" class="btn btn-danger btn-sm rounded-pill fw-bold">
+              <i class="fa-solid fa-plus me-1"></i> Publish Donation Camp
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,980 @@
+import json
+import random
+from datetime import datetime, date
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import check_password, make_password
+from django.db.models import Q
+
+from accounts.models import UserProfile
+from pharmacy.models import Medicine as PharmacyMedicine, MedicineCategory
+from bloodbank.models import BloodInventory, BloodCamp, BloodRequest, BloodUnit
+from chatbot.models import ChatSession, ChatMessage
+
+from .models import (
+    DoctorEntity,
+    UserPreferredDoctor,
+    DoctorChatMessage,
+    PatientMeeting,
+    Notification,
+    PatientReport,
+    MedicineOrderRecord,
+)
+from .jwt_auth import (
+    generate_jwt_token,
+    jwt_required,
+    optional_jwt,
+    get_user_from_request,
+)
+from .report_analyzer import ReportAnalyzerService
+
+User = get_user_model()
+
+def format_user_profile(user):
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    pref_link = UserPreferredDoctor.objects.filter(user=user).select_related('doctor').first()
+    pref_doc = pref_link.doctor.to_dict() if pref_link else None
+
+    # Calculate BMI
+    bmi = profile.calculate_bmi() if hasattr(profile, 'calculate_bmi') else profile.bmi
+
+    return {
+        'id': str(profile.id),
+        'user_id': str(user.id),
+        'fullName': user.get_full_name() or user.username,
+        'full_name': user.get_full_name() or user.username,
+        'dob': profile.dob.strftime('%Y-%m-%d') if profile.dob else None,
+        'gender': profile.gender or 'MALE',
+        'weightKg': profile.weight_kg or 70.0,
+        'weight_kg': profile.weight_kg or 70.0,
+        'heightCm': profile.height_cm or 175.0,
+        'height_cm': profile.height_cm or 175.0,
+        'bmi': bmi or 22.86,
+        'bloodGroup': user.blood_group or 'O_POS',
+        'blood_group': user.blood_group or 'O_POS',
+        'city': user.city or 'Pune',
+        'address': profile.address or 'Pune, Maharashtra',
+        'emergencyContact': profile.emergency_contact or '+91 98220 11223',
+        'emergency_contact': profile.emergency_contact or '+91 98220 11223',
+        'conditions': profile.existing_conditions or 'None',
+        'allergies': profile.allergies or 'None',
+        'preferred_doctor_id': str(pref_link.doctor.id) if pref_link else None,
+        'preferred_doctor': pref_doc,
+        'created_at': profile.created_at.isoformat(),
+        'updated_at': profile.updated_at.isoformat(),
+    }
+
+def format_user_data(user):
+    return {
+        'id': str(user.id),
+        'name': user.get_full_name() or user.username,
+        'email': user.email,
+        'role': user.role,
+        'phone': user.phone or '+91 98220 00000',
+        'blood_group': user.blood_group or 'O_POS',
+        'profile': format_user_profile(user),
+        'created_at': user.created_at.isoformat(),
+        'updated_at': user.updated_at.isoformat(),
+    }
+
+
+# =====================================================================
+# 1. HEALTH CHECKS
+# =====================================================================
+def health_check(request):
+    return JsonResponse({
+        'status': 'ok',
+        'message': 'Hemocare Management System Python API is online and operational.',
+        'database': 'sqlite3',
+        'timestamp': datetime.utcnow().isoformat(),
+    })
+
+
+# =====================================================================
+# 2. AUTHENTICATION (Register, Login, Me, Profile)
+# =====================================================================
+@csrf_exempt
+def auth_register(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        body = request.POST.dict()
+
+    full_name = (body.get('fullName') or body.get('name') or '').strip()
+    email = (body.get('email') or '').strip().lower()
+    password = body.get('password') or ''
+    phone = (body.get('phone') or '').strip()
+    role = body.get('role') or 'PATIENT'
+    blood_group = body.get('bloodGroup') or body.get('blood_group') or 'O_POS'
+
+    if not full_name:
+        return JsonResponse({'success': False, 'message': 'Full name is required.'}, status=400)
+    if not email or '@' not in email:
+        return JsonResponse({'success': False, 'message': 'Valid email is required.'}, status=400)
+    if not password or len(password) < 6:
+        return JsonResponse({'success': False, 'message': 'Password must be at least 6 characters.'}, status=400)
+
+    # Normalize blood group
+    bg_map = {
+        'A+': 'A_POS', 'A-': 'A_NEG', 'B+': 'B_POS', 'B-': 'B_NEG',
+        'AB+': 'AB_POS', 'AB-': 'AB_NEG', 'O+': 'O_POS', 'O-': 'O_NEG',
+    }
+    blood_group = bg_map.get(blood_group, blood_group)
+
+    if User.objects.filter(email=email).exists():
+        return JsonResponse({'success': False, 'message': 'An account with this email already exists.'}, status=400)
+
+    # Generate unique username
+    base_username = email.split('@')[0]
+    username = base_username
+    counter = 1
+    while User.objects.filter(username=username).exists():
+        username = f"{base_username}_{counter}"
+        counter += 1
+
+    # Split name into first and last
+    name_parts = full_name.split(' ', 1)
+    first_name = name_parts[0]
+    last_name = name_parts[1] if len(name_parts) > 1 else ''
+
+    user = User.objects.create(
+        username=username,
+        email=email,
+        first_name=first_name,
+        last_name=last_name,
+        role=role,
+        phone=phone,
+        blood_group=blood_group,
+        city=body.get('city') or 'Pune',
+    )
+    user.set_password(password)
+    user.save()
+
+    # User profile fields
+    weight_kg = body.get('weightKg') or body.get('weight_kg')
+    height_cm = body.get('heightCm') or body.get('height_cm')
+    dob_val = body.get('dob')
+    parsed_dob = None
+    if dob_val:
+        try:
+            parsed_dob = datetime.strptime(str(dob_val)[:10], '%Y-%m-%d').date()
+        except Exception:
+            pass
+
+    profile = UserProfile.objects.create(
+        user=user,
+        dob=parsed_dob,
+        gender=body.get('gender') or 'MALE',
+        weight_kg=float(weight_kg) if weight_kg else 70.0,
+        height_cm=float(height_cm) if height_cm else 175.0,
+        address=body.get('address') or 'Pune, Maharashtra',
+        emergency_contact=body.get('emergencyContact') or body.get('emergency_contact') or phone,
+        existing_conditions=body.get('conditions') or '',
+        allergies=body.get('allergies') or '',
+    )
+
+    # Welcome notification
+    Notification.objects.create(
+        patient=user,
+        type='health_tip',
+        title='Welcome to Hemocare Health Network',
+        message=f'Hello {full_name}! Your profile has been created. Keep your clinical details updated and monitor blood availability directly from your dashboard.',
+    )
+
+    token = generate_jwt_token(user)
+    return JsonResponse({
+        'success': True,
+        'message': 'User registered successfully with profile.',
+        'token': token,
+        'user': format_user_data(user),
+    }, status=201)
+
+
+@csrf_exempt
+def auth_login(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        body = request.POST.dict()
+
+    email = (body.get('email') or '').strip().lower()
+    password = body.get('password') or ''
+
+    if not email or not password:
+        return JsonResponse({'success': False, 'message': 'Email and password are required.'}, status=400)
+
+    user = User.objects.filter(email__iexact=email).first()
+    if not user:
+        # Fallback check by username
+        user = User.objects.filter(username__iexact=email).first()
+
+    if not user or not user.check_password(password):
+        return JsonResponse({'success': False, 'message': 'Invalid email address or password.'}, status=401)
+
+    token = generate_jwt_token(user)
+    return JsonResponse({
+        'success': True,
+        'message': 'Login successful.',
+        'token': token,
+        'user': format_user_data(user),
+    })
+
+
+@csrf_exempt
+@jwt_required
+def auth_me(request):
+    return JsonResponse({
+        'success': True,
+        'user': format_user_data(request.user),
+    })
+
+
+@csrf_exempt
+@jwt_required
+def auth_profile_update(request):
+    if request.method not in ['PUT', 'POST']:
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        body = request.POST.dict()
+
+    user = request.user
+    if body.get('name') or body.get('fullName'):
+        full_name = body.get('name') or body.get('fullName')
+        parts = full_name.split(' ', 1)
+        user.first_name = parts[0]
+        user.last_name = parts[1] if len(parts) > 1 else ''
+
+    if body.get('phone'):
+        user.phone = body.get('phone').strip()
+    if body.get('city'):
+        user.city = body.get('city').strip()
+    if body.get('bloodGroup') or body.get('blood_group'):
+        bg = body.get('bloodGroup') or body.get('blood_group')
+        user.blood_group = bg.strip()
+    user.save()
+
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    if 'gender' in body:
+        profile.gender = body.get('gender')
+    if 'weightKg' in body or 'weight_kg' in body:
+        w = body.get('weightKg') or body.get('weight_kg')
+        try:
+            profile.weight_kg = float(w)
+        except Exception:
+            pass
+    if 'heightCm' in body or 'height_cm' in body:
+        h = body.get('heightCm') or body.get('height_cm')
+        try:
+            profile.height_cm = float(h)
+        except Exception:
+            pass
+    if 'address' in body:
+        profile.address = body.get('address')
+    if 'emergencyContact' in body or 'emergency_contact' in body:
+        profile.emergency_contact = body.get('emergencyContact') or body.get('emergency_contact')
+    if 'conditions' in body or 'existing_conditions' in body:
+        profile.existing_conditions = body.get('conditions') or body.get('existing_conditions')
+    if 'allergies' in body:
+        profile.allergies = body.get('allergies')
+
+    profile.save()
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Profile updated successfully.',
+        'user': format_user_data(user),
+        'profile': format_user_profile(user),
+    })
+
+
+# =====================================================================
+# 3. PATIENT PROFILE (GET, PUT)
+# =====================================================================
+@csrf_exempt
+@jwt_required
+def patient_profile_view(request):
+    if request.method == 'GET':
+        return JsonResponse({
+            'success': True,
+            'user': format_user_data(request.user),
+            'profile': format_user_profile(request.user),
+        })
+    elif request.method in ['PUT', 'POST']:
+        return auth_profile_update(request)
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+# =====================================================================
+# 4. MEDICINES & ORDERS
+# =====================================================================
+def patient_medicines_list(request):
+    category = request.GET.get('category', 'ALL')
+    search = request.GET.get('search', '').strip()
+
+    qs = PharmacyMedicine.objects.all()
+    if category and category != 'ALL':
+        qs = qs.filter(category__name__iexact=category)
+    if search:
+        qs = qs.filter(Q(name__icontains=search) | Q(description__icontains=search))
+
+    fallback_img = 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&q=80&w=300'
+    medicines_data = []
+    for m in qs:
+        medicines_data.append({
+            'id': str(m.id),
+            'name': m.name,
+            'description': m.description,
+            'price': float(m.price),
+            'stock': m.stock_quantity,
+            'category': m.category.name if m.category else 'General',
+            'imageUrl': m.image.url if m.image else fallback_img,
+        })
+
+    return JsonResponse({
+        'success': True,
+        'count': len(medicines_data),
+        'medicines': medicines_data,
+    })
+
+
+@csrf_exempt
+@jwt_required
+def patient_place_order(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        body = request.POST.dict()
+
+    items = body.get('items', [])
+    delivery_address = (body.get('deliveryAddress') or '').strip()
+    total_amount = body.get('totalAmount')
+
+    if not items or not isinstance(items, list):
+        return JsonResponse({'success': False, 'message': 'Order must contain at least one item.'}, status=400)
+    if not delivery_address:
+        return JsonResponse({'success': False, 'message': 'Delivery address is required.'}, status=400)
+
+    calculated_total = sum((float(it.get('price', 0)) * int(it.get('quantity', 1))) for it in items)
+    final_amount = float(total_amount) if total_amount is not None else calculated_total
+
+    order = MedicineOrderRecord.objects.create(
+        patient=request.user,
+        items=items,
+        total_amount=final_amount,
+        status='Placed',
+        delivery_address=delivery_address,
+    )
+
+    # Create notification
+    Notification.objects.create(
+        patient=request.user,
+        type='order_status',
+        title=f'Medicine Order Placed (ID: #{order.id})',
+        message=f'Your order for {len(items)} item(s) totaling ₹{final_amount:.2f} has been verified and placed. Scheduled for cold-chain dispatch.',
+    )
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Medicine order placed successfully.',
+        'order': order.to_dict(),
+    }, status=201)
+
+
+@csrf_exempt
+@jwt_required
+def patient_orders_list(request):
+    orders = MedicineOrderRecord.objects.filter(patient=request.user).order_by('-created_at')
+    return JsonResponse({
+        'success': True,
+        'orders': [o.to_dict() for o in orders],
+    })
+
+
+# =====================================================================
+# 5. DOCTORS, PREFERRED DOCTOR & MESSAGES
+# =====================================================================
+def patient_doctors_list(request):
+    city = request.GET.get('city')
+    search = request.GET.get('search')
+    user = get_user_from_request(request)
+
+    pref_link = UserPreferredDoctor.objects.filter(user=user).first() if user else None
+    preferred_id = str(pref_link.doctor.id) if pref_link else None
+
+    qs = DoctorEntity.objects.all()
+    if city and city != 'ALL':
+        qs = qs.filter(city__iexact=city)
+    if search:
+        qs = qs.filter(Q(name__icontains=search) | Q(specialty__icontains=search) | Q(hospital_name__icontains=search))
+
+    doctors = [d.to_dict(preferred_id) for d in qs]
+    return JsonResponse({
+        'success': True,
+        'count': len(doctors),
+        'doctors': doctors,
+        'city': city or 'Pune',
+    })
+
+
+@csrf_exempt
+@jwt_required
+def patient_prefer_doctor(request, doctor_id):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    doctor = DoctorEntity.objects.filter(id=doctor_id).first()
+    if not doctor:
+        return JsonResponse({'success': False, 'message': 'Doctor not found.'}, status=404)
+
+    UserPreferredDoctor.objects.update_or_create(
+        user=request.user,
+        defaults={'doctor': doctor}
+    )
+    return JsonResponse({
+        'success': True,
+        'message': f'{doctor.name} has been set as your preferred specialist.',
+    })
+
+
+@csrf_exempt
+@jwt_required
+def patient_doctor_messages(request, doctor_id):
+    doctor = DoctorEntity.objects.filter(id=doctor_id).first()
+    if not doctor:
+        return JsonResponse({'success': False, 'message': 'Doctor not found.'}, status=404)
+
+    if request.method == 'GET':
+        msgs = DoctorChatMessage.objects.filter(user=request.user, doctor=doctor).order_by('created_at')
+        return JsonResponse({
+            'success': True,
+            'messages': [m.to_dict() for m in msgs],
+        })
+
+    elif request.method == 'POST':
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        message_text = (body.get('message') or '').strip()
+        if not message_text:
+            return JsonResponse({'success': False, 'message': 'Message cannot be empty.'}, status=400)
+
+        # 1. Save user's message
+        user_msg = DoctorChatMessage.objects.create(
+            user=request.user,
+            doctor=doctor,
+            sender='USER',
+            message=message_text,
+        )
+
+        # 2. Generate intelligent simulated doctor reply
+        greetings = [
+            f"Hello {request.user.first_name or 'there'}, Dr. {doctor.name.split()[-1]} here. ",
+            f"Thank you for reaching out. This is Dr. {doctor.name.split()[-1]}. ",
+            f"Greetings. I have received your clinical query. ",
+        ]
+        advice_pool = [
+            "Based on your inquiry, please ensure your recent CBC and pathology panels are uploaded. If experiencing fatigue or dizziness, maintain adequate hydration.",
+            "I have noted your symptoms. We can review this in depth during our next teleconsultation session. Please avoid strenuous exercise until we evaluate your blood count.",
+            "Thank you for the update. If you need a prescription refill or blood product requisition, submit the requisition through the portal and our hospital team will coordinate dispatch.",
+            "Noted. Please continue taking your prescribed hematinics as directed and monitor your blood pressure and resting pulse.",
+        ]
+        reply_content = random.choice(greetings) + random.choice(advice_pool)
+
+        doc_reply = DoctorChatMessage.objects.create(
+            user=request.user,
+            doctor=doctor,
+            sender='DOCTOR',
+            message=reply_content,
+        )
+
+        return JsonResponse({
+            'success': True,
+            'message': user_msg.to_dict(),
+            'reply': doc_reply.to_dict(),
+        }, status=201)
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+# =====================================================================
+# 6. PATIENT MEETINGS / APPOINTMENTS
+# =====================================================================
+@csrf_exempt
+@jwt_required
+def patient_meetings(request):
+    if request.method == 'GET':
+        meetings = PatientMeeting.objects.filter(patient=request.user).select_related('doctor').order_by('-scheduled_at')
+        return JsonResponse({
+            'success': True,
+            'meetings': [m.to_dict() for m in meetings],
+        })
+
+    elif request.method == 'POST':
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        doctor_id = body.get('doctorId')
+        scheduled_at_str = body.get('scheduledAt')
+        mode = body.get('mode', 'VIDEO')
+        notes = body.get('notes', '')
+
+        doctor = DoctorEntity.objects.filter(id=doctor_id).first()
+        if not doctor:
+            return JsonResponse({'success': False, 'message': 'Selected doctor was not found.'}, status=404)
+
+        try:
+            scheduled_at = datetime.fromisoformat(scheduled_at_str.replace('Z', '+00:00'))
+        except Exception:
+            scheduled_at = datetime.utcnow()
+
+        meeting = PatientMeeting.objects.create(
+            patient=request.user,
+            doctor=doctor,
+            scheduled_at=scheduled_at,
+            mode=mode,
+            notes=notes,
+            join_link=f'https://meet.google.com/hmo-{random.randint(100, 999)}-care',
+        )
+
+        # Create meeting reminder notification
+        Notification.objects.create(
+            patient=request.user,
+            type='meeting_reminder',
+            title=f'Consultation Scheduled with {doctor.name}',
+            message=f'Your {mode} consultation is scheduled for {scheduled_at.strftime("%b %d, %Y at %I:%M %p")}. You can join directly from your meetings tab.',
+        )
+
+        return JsonResponse({
+            'success': True,
+            'message': 'Consultation booked successfully.',
+            'meeting': meeting.to_dict(),
+        }, status=201)
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+# =====================================================================
+# 7. BLOOD DONATION CAMPS
+# =====================================================================
+def patient_camps_list(request):
+    camps = BloodCamp.objects.all().order_by('date')
+    data = []
+    for c in camps:
+        data.append({
+            'id': str(c.id),
+            'name': c.name,
+            'city': c.city,
+            'address': c.address,
+            'date': c.date.strftime('%Y-%m-%d'),
+            'time': f"{c.start_time} - {c.end_time}",
+            'organizer': c.organizer,
+            'contact': c.contact,
+        })
+    return JsonResponse({
+        'success': True,
+        'camps': data,
+    })
+
+
+# =====================================================================
+# 8. NOTIFICATIONS
+# =====================================================================
+@csrf_exempt
+@jwt_required
+def patient_notifications_list(request):
+    if request.method == 'GET':
+        notifs = Notification.objects.filter(patient=request.user).order_by('-created_at')
+        unread = notifs.filter(read=False).count()
+        return JsonResponse({
+            'success': True,
+            'notifications': [n.to_dict() for n in notifs],
+            'unreadCount': unread,
+        })
+    elif request.method == 'DELETE':
+        Notification.objects.filter(patient=request.user).delete()
+        return JsonResponse({'success': True, 'message': 'All notifications cleared.'})
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+@jwt_required
+def patient_notification_read(request, notif_id):
+    Notification.objects.filter(patient=request.user, id=notif_id).update(read=True)
+    return JsonResponse({'success': True, 'message': 'Marked as read.'})
+
+
+@csrf_exempt
+@jwt_required
+def patient_notifications_read_all(request):
+    Notification.objects.filter(patient=request.user).update(read=True)
+    return JsonResponse({'success': True, 'message': 'All notifications marked as read.'})
+
+
+@csrf_exempt
+@jwt_required
+def patient_notification_delete(request, notif_id):
+    Notification.objects.filter(patient=request.user, id=notif_id).delete()
+    return JsonResponse({'success': True, 'message': 'Notification deleted.'})
+
+
+@csrf_exempt
+@jwt_required
+def patient_notification_generate_tip(request):
+    tips = [
+        ("Hydration & Hemoglobin", "Drinking 2.5-3 liters of water daily helps maintain optimal plasma volume and cardiovascular oxygen delivery."),
+        ("Iron-Rich Nutrition", "Pair iron-rich foods (spinach, lentils, dates) with Vitamin C (citrus, amla) for enhanced intestinal iron absorption."),
+        ("Post-Donation Recovery", "After donating blood, avoid strenuous physical exertion for 24 hours and stay well-hydrated to allow rapid RBC replenishment."),
+        ("Cold-Chain Medicine Storage", "Always verify that refrigerated hematology injections remain between 2°C and 8°C during transit."),
+        ("Routine CBC Screening", "A Complete Blood Count every 6 months detects latent iron-deficiency anemia or platelet fluctuations early."),
+    ]
+    title, msg = random.choice(tips)
+    notif = Notification.objects.create(
+        patient=request.user,
+        type='health_tip',
+        title=title,
+        message=msg,
+    )
+    return JsonResponse({
+        'success': True,
+        'notification': notif.to_dict(),
+    })
+
+
+# =====================================================================
+# 9. PATHOLOGY REPORTS & AI ANALYSIS
+# =====================================================================
+@csrf_exempt
+@jwt_required
+def patient_reports_list(request):
+    if request.method == 'GET':
+        reports = PatientReport.objects.filter(user=request.user).order_by('-created_at')
+        return JsonResponse({
+            'success': True,
+            'reports': [r.to_dict() for r in reports],
+        })
+
+    elif request.method == 'POST':
+        uploaded_file = request.FILES.get('file') or request.FILES.get('report') or request.FILES.get('document')
+        title = request.POST.get('title') or request.POST.get('fileName')
+
+        if not uploaded_file:
+            # Check if json body text
+            try:
+                body = json.loads(request.body.decode('utf-8'))
+                raw_text = body.get('text', '')
+                file_name = body.get('fileName', 'Clinical_Report.txt')
+                file_size = len(raw_text)
+                file_type = 'text/plain'
+            except Exception:
+                return JsonResponse({'success': False, 'message': 'No report file was provided in the upload.'}, status=400)
+        else:
+            file_name = uploaded_file.name
+            file_size = uploaded_file.size
+            file_type = uploaded_file.content_type
+            raw_text = ReportAnalyzerService.extract_text(uploaded_file, file_name)
+
+        if not title:
+            title = file_name
+
+        # Perform AI clinical analysis
+        analysis = ReportAnalyzerService.analyze_report(
+            raw_text=raw_text,
+            file_name=file_name,
+            blood_group=request.user.blood_group,
+        )
+
+        report = PatientReport.objects.create(
+            user=request.user,
+            file=uploaded_file if uploaded_file else None,
+            file_name=title,
+            file_type=file_type,
+            file_size=file_size,
+            extracted_text=raw_text[:2000] if raw_text else None,
+            summary=analysis['summary'],
+            abnormal_values=analysis['abnormalValues'],
+            risk_flags=analysis['riskFlags'],
+            suggested_step=analysis['suggestedStep'],
+            is_flagged=analysis['isFlagged'],
+        )
+
+        # If abnormal or critical, create notification alert
+        if analysis['isFlagged']:
+            Notification.objects.create(
+                patient=request.user,
+                type='test_due',
+                title=f'Report Alert: {title}',
+                message=f'AI analysis detected flagged parameters in {title}. Please review the findings and consult your specialist.',
+            )
+
+        return JsonResponse({
+            'success': True,
+            'message': 'Report uploaded and analyzed successfully.',
+            'report': report.to_dict(),
+        }, status=201)
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+@jwt_required
+def patient_report_delete(request, report_id):
+    report = PatientReport.objects.filter(user=request.user, id=report_id).first()
+    if not report:
+        return JsonResponse({'success': False, 'message': 'Report not found.'}, status=404)
+    report.delete()
+    return JsonResponse({'success': True, 'message': 'Report deleted successfully.'})
+
+
+# =====================================================================
+# 10. AI HEALTH CHATBOT
+# =====================================================================
+@csrf_exempt
+@optional_jwt
+def chatbot_message_view(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        body = request.POST.dict()
+
+    prompt = (body.get('message') or body.get('prompt') or '').strip()
+    if not prompt:
+        return JsonResponse({'success': False, 'message': 'Prompt message is required.'}, status=400)
+
+    lower = prompt.lower()
+    user = getattr(request, 'user', None)
+
+    # Deterministic Clinical Triage Knowledge Engine
+    if any(k in lower for k in ['chest pain', 'shortness of breath', 'severe bleeding', 'unconscious', 'fainting']):
+        reply = (
+            "🚨 CRITICAL EMERGENCY ALERT: The symptoms you described (chest pain, acute breathlessness, or severe hemorrhage) "
+            "require IMMEDIATE emergency medical intervention. Call emergency services (108 / 112 in India) or report to the nearest "
+            "hospital casualty trauma unit immediately. Do not attempt self-medication."
+        )
+    elif any(k in lower for k in ['anemia', 'hemoglobin', 'hb', 'iron', 'fatigue', 'tired']):
+        reply = (
+            "🩸 Clinical Anemia & Hemoglobin Guidance:\n"
+            "Normal hemoglobin ranges are 13.0 - 17.5 g/dL for adult males and 12.0 - 15.5 g/dL for adult females.\n"
+            "Key recommendations:\n"
+            "1. Upload your Complete Blood Count (CBC) in the 'Lab Reports' section for automated telemetry parsing.\n"
+            "2. Consume iron-rich foods (spinach, jaggery, beetroot, legumes) paired with Vitamin C.\n"
+            "3. If your hemoglobin is under 10.0 g/dL, schedule an appointment with one of our attending Hematologists."
+        )
+    elif any(k in lower for k in ['donate', 'donation', 'eligible', 'camp', 'donor']):
+        reply = (
+            "❤️ Blood Donation Eligibility Guidelines:\n"
+            "• Age: 18 – 65 years\n"
+            "• Weight: Minimum 50 kg\n"
+            "• Hemoglobin: Minimum 12.5 g/dL\n"
+            "• Cooldown interval: 56 days (whole blood) between donations.\n"
+            "Check our 'Camps' tab to find verified upcoming blood donation drives across Pune and register today!"
+        )
+    elif any(k in lower for k in ['universal donor', 'universal recipient', 'blood group', 'compatibility', 'rh factor']):
+        reply = (
+            "🔬 Blood Compatibility Matrix:\n"
+            "• O-Negative (O-) is the Universal Red Blood Cell Donor.\n"
+            "• AB-Positive (AB+) is the Universal Red Blood Cell Recipient.\n"
+            "Our Emergency Command Center uses deterministic mathematical matching to ensure 100% zero-error cross-matching."
+        )
+    elif any(k in lower for k in ['medicine', 'pharmacy', 'order', 'delivery', 'cold chain']):
+        reply = (
+            "💊 E-Pharmacy & Cold-Chain Support:\n"
+            "You can browse essential hematology tonics, iron supplements, and emergency coagulants in our 'Medicines' section. "
+            "All temperature-sensitive medicines are dispatched with insulated cold-chain telemetry."
+        )
+    elif any(k in lower for k in ['hello', 'hi', 'hey', 'start']):
+        reply = (
+            f"Hello {user.first_name if user and user.is_authenticated else 'there'}! I am Hemocare Clinical AI Assistant. "
+            "I can assist you with:\n"
+            "• Interpreting CBC pathology lab reports\n"
+            "• Checking blood donation eligibility and local camps\n"
+            "• Finding specialist doctors across Pune, Mumbai & Delhi\n"
+            "• Answering questions on blood groups, emergency requisitions, and medications.\n"
+            "How can I assist your health today?"
+        )
+    else:
+        reply = (
+            f"Thank you for your question. Hemocare AI is here to provide clinical and blood care guidance. "
+            "For specific diagnostic evaluation, please upload your latest CBC report or book a teleconsultation with one of our hematology specialists. "
+            "Is there a particular symptom, blood group inquiry, or camp detail I can help you with?"
+        )
+
+    # Save to ChatSession if user is authenticated
+    if user and user.is_authenticated:
+        session, _ = ChatSession.objects.get_or_create(user=user, defaults={'title': 'Health Consultation Chat'})
+        ChatMessage.objects.create(session=session, sender='USER', message_text=prompt)
+        ChatMessage.objects.create(session=session, sender='AI', message_text=reply)
+
+    return JsonResponse({
+        'success': True,
+        'reply': reply,
+    })
+
+
+@csrf_exempt
+@optional_jwt
+def chatbot_history_view(request):
+    user = getattr(request, 'user', None)
+    if not user or not user.is_authenticated:
+        return JsonResponse({'success': True, 'data': []})
+
+    session = ChatSession.objects.filter(user=user).first()
+    if not session:
+        return JsonResponse({'success': True, 'data': []})
+
+    messages = session.messages.all().order_by('timestamp')
+    data = []
+    for m in messages:
+        data.append({
+            'sender': m.sender,
+            'message': m.message_text,
+            'timestamp': m.timestamp.isoformat(),
+        })
+
+    return JsonResponse({
+        'success': True,
+        'data': data,
+    })
+
+
+# =====================================================================
+# 11. EMERGENCY COMMAND CENTER & BLOOD REQUISITIONS
+# =====================================================================
+def blood_inventory_api(request):
+    invs = BloodInventory.objects.all()
+    data = []
+    for i in invs:
+        data.append({
+            'blood_group': i.blood_group,
+            'units_available': i.units_available,
+            'status': i.get_status(),
+        })
+    return JsonResponse({
+        'success': True,
+        'data': {
+            'inventory': data,
+        },
+    })
+
+
+@csrf_exempt
+def blood_requests_api(request):
+    user = get_user_from_request(request)
+
+    if request.method == 'GET':
+        reqs = BloodRequest.objects.all().order_by('-created_at')[:50]
+        data = []
+        for r in reqs:
+            data.append({
+                'id': str(r.id),
+                'requester_id': str(r.requester_id),
+                'requester': {'name': r.requester.get_full_name() or r.requester.username},
+                'patient_name': r.patient_name,
+                'blood_group': r.blood_group,
+                'units_requested': r.units_requested,
+                'hospital_name': r.hospital_name,
+                'urgency': r.urgency,
+                'status': r.status,
+                'created_at': r.created_at.isoformat(),
+            })
+        return JsonResponse({
+            'success': True,
+            'data': {
+                'requests': data,
+            },
+        })
+
+    elif request.method == 'POST':
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        requester = user or User.objects.filter(role='ADMIN').first() or User.objects.first()
+        blood_group = body.get('blood_group') or 'O_POS'
+        units = int(body.get('units_requested', 1))
+        hospital_name = body.get('hospital_name', 'Emergency Trauma Bay')
+        urgency = body.get('urgency', 'URGENT')
+
+        req_obj = BloodRequest.objects.create(
+            requester=requester,
+            patient_name=body.get('patient_name', 'Trauma Bay Patient'),
+            blood_group=blood_group,
+            units_requested=units,
+            hospital_name=hospital_name,
+            urgency=urgency,
+            clinical_reason='Emergency Blood Requisition',
+            status='PENDING',
+        )
+
+        return JsonResponse({
+            'success': True,
+            'data': {
+                'request': {
+                    'id': str(req_obj.id),
+                    'blood_group': req_obj.blood_group,
+                    'units_requested': req_obj.units_requested,
+                    'status': req_obj.status,
+                },
+            },
+        }, status=201)
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+def blood_request_fulfill_api(request, req_id):
+    if request.method not in ['PUT', 'POST']:
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+    req_obj = BloodRequest.objects.filter(id=req_id).first()
+    if not req_obj:
+        return JsonResponse({'success': False, 'message': 'Requisition not found.'}, status=404)
+
+    # FEFO stock deduction
+    inv = BloodInventory.objects.filter(blood_group=req_obj.blood_group).first()
+    if inv:
+        if inv.units_available >= req_obj.units_requested:
+            inv.units_available -= req_obj.units_requested
+            inv.save()
+            # Mark units as dispatched
+            available_units = BloodUnit.objects.filter(blood_group=req_obj.blood_group, status='AVAILABLE').order_by('expiry_date')[:req_obj.units_requested]
+            for u in available_units:
+                u.status = 'DISPATCHED'
+                u.save()
+        else:
+            return JsonResponse({'success': False, 'message': 'Insufficient units in stock.'}, status=400)
+
+    req_obj.status = 'FULFILLED'
+    req_obj.fulfilled_at = datetime.utcnow()
+    req_obj.save()
+
+    return JsonResponse({'success': True, 'message': 'Requisition fulfilled successfully via FEFO dispatch.'})
+
+
+@csrf_exempt
+def blood_request_reject_api(request, req_id):
+    if request.method not in ['PUT', 'POST']:
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+    req_obj = BloodRequest.objects.filter(id=req_id).first()
+    if not req_obj:
+        return JsonResponse({'success': False, 'message': 'Requisition not found.'}, status=404)
+
+    req_obj.status = 'REJECTED'
+    req_obj.save()
+    return JsonResponse({'success': True, 'message': 'Requisition rejected.'})

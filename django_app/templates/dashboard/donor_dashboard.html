@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Donor Portal & Life Impact — Hemocare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Donor Hero Card -->
+  <div class="hemo-card p-4 bg-white shadow-sm mb-4 border-0">
+    <div class="row align-items-center g-3">
+      <div class="col-md-8">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 55px; height: 55px;">
+            <i class="fa-solid fa-hand-holding-heart fa-2x"></i>
+          </div>
+          <div>
+            <h3 class="fw-bold mb-0">Donor Portal: {{ user.get_full_name|default:user.username }}</h3>
+            <div class="text-muted small">
+              Blood Group: <span class="badge bg-dark rounded-pill">{{ user.get_blood_group_display|default:'Universal Donor (O-)' }}</span>
+              • City: <span class="fw-semibold text-dark">{{ user.city }}</span>
+              • Total Donations: <span class="fw-bold text-danger">{{ total_donations }} Unit(s)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 text-md-end">
+        <a href="{% url 'donate_blood' %}" class="btn btn-danger rounded-pill fw-bold shadow-sm me-2">
+          <i class="fa-solid fa-droplet me-1"></i> Schedule Donation
+        </a>
+        <a href="{% url 'donor_certificate' %}" class="btn btn-outline-warning text-dark rounded-pill fw-semibold">
+          <i class="fa-solid fa-award text-warning me-1"></i> My Certificate
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Key Metrics & 56-Day Countdown -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="hemo-card p-4 bg-white text-center border">
+        <div class="text-muted small mb-1"><i class="fa-solid fa-heart text-danger me-1"></i> Estimated Life Impact</div>
+        <h2 class="fw-extrabold text-danger mb-0">{{ lives_saved }}</h2>
+        <span class="small text-muted">Lives positively impacted by your blood units</span>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="hemo-card p-4 bg-white text-center border">
+        <div class="text-muted small mb-1"><i class="fa-solid fa-hourglass-half text-primary me-1"></i> Donation Eligibility (56-Day Rule)</div>
+        {% if is_eligible %}
+          <h4 class="fw-bold text-success mb-0"><i class="fa-solid fa-circle-check me-1"></i> Fully Eligible</h4>
+          <span class="small text-muted">You can donate blood today</span>
+        {% else %}
+          <h4 class="fw-bold text-warning mb-0">{{ days_remaining }} Days Remaining</h4>
+          <span class="small text-muted">56-day physiological replenishment period</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="hemo-card p-4 bg-white text-center border">
+        <div class="text-muted small mb-1"><i class="fa-solid fa-shield-halved text-success me-1"></i> Donor Reliability Score</div>
+        <h2 class="fw-extrabold text-success mb-0">{{ reliability_score }}%</h2>
+        <span class="small text-muted">Emergency callout readiness tier</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Left Column: Donation Records -->
+    <div class="col-lg-8">
+      <div class="hemo-card p-4 bg-white shadow-sm mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="fa-solid fa-clock-rotate-left text-danger me-2"></i>My Donation Records</h5>
+          <a href="{% url 'donate_blood' %}" class="btn btn-sm btn-danger rounded-pill"><i class="fa-solid fa-plus me-1"></i> Schedule New</a>
+        </div>
+
+        {% if donations %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Date</th>
+                  <th>Blood Group</th>
+                  <th>Units</th>
+                  <th>Hemoglobin</th>
+                  <th>Status</th>
+                  <th>Certificate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for d in donations %}
+                  <tr>
+                    <td class="fw-bold">{{ d.donation_date|date:"d M Y" }}</td>
+                    <td><span class="badge bg-danger">{{ d.get_blood_group_display }}</span></td>
+                    <td>{{ d.units_donated }} Unit</td>
+                    <td>{{ d.hemoglobin_level|default:'14.8' }} g/dL</td>
+                    <td>
+                      {% if d.status == 'COMPLETED' %}
+                        <span class="badge bg-success">Verified & Credited</span>
+                      {% elif d.status == 'APPROVED' %}
+                        <span class="badge bg-primary">Approved</span>
+                      {% else %}
+                        <span class="badge bg-secondary">Pending Verification</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if d.certificate_number %}
+                        <a href="{% url 'donor_certificate' %}" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2 py-1">
+                          <i class="fa-solid fa-award me-1"></i> View Certificate
+                        </a>
+                      {% else %}
+                        <span class="text-muted">--</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-4 text-muted">
+            <i class="fa-solid fa-hand-holding-droplet fa-2x mb-2 text-danger"></i>
+            <p class="mb-2">No donations recorded yet.</p>
+            <a href="{% url 'donate_blood' %}" class="btn btn-sm btn-danger rounded-pill">Schedule Your First Donation</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Urgent Blood Requests in Pune -->
+      <div class="hemo-card p-4 bg-white shadow-sm">
+        <h5 class="fw-bold mb-3"><i class="fa-solid fa-bell text-danger me-2"></i>Urgent Blood Calls in Pune</h5>
+        <div class="d-flex flex-column gap-3">
+          {% for req in urgent_requests %}
+            <div class="p-3 border rounded-3 d-flex justify-content-between align-items-center">
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge bg-danger">{{ req.get_blood_group_display }}</span>
+                  <span class="fw-bold">{{ req.units_requested }} Unit(s) needed</span>
+                  <span class="badge bg-dark">{{ req.get_urgency_display }}</span>
+                </div>
+                <div class="small text-muted">
+                  <i class="fa-solid fa-hospital me-1"></i> {{ req.hospital_name }} • {{ req.hospital_city }}
+                </div>
+              </div>
+              <a href="{% url 'request_detail' req.id %}" class="btn btn-sm btn-outline-danger rounded-pill">View Emergency</a>
+            </div>
+          {% empty %}
+            <p class="text-muted small mb-0">No active emergency blood requisitions right now.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Pune Blood Drives -->
+    <div class="col-lg-4">
+      <div class="hemo-card p-4 bg-white shadow-sm">
+        <h5 class="fw-bold mb-3"><i class="fa-solid fa-tent text-danger me-2"></i>Upcoming Donation Camps</h5>
+        
+        <div class="d-flex flex-column gap-3">
+          {% for camp in upcoming_camps %}
+            <div class="p-3 bg-light rounded-3 border">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge bg-danger rounded-pill">{{ camp.date|date:"d M Y" }}</span>
+                <span class="small text-muted">{{ camp.start_time }}</span>
+              </div>
+              <div class="fw-bold text-dark mt-2 mb-1">{{ camp.name }}</div>
+              <div class="small text-muted mb-2"><i class="fa-solid fa-location-dot text-danger me-1"></i>{{ camp.address }}</div>
+              
+              <a href="{% url 'register_camp' camp.id %}" class="btn btn-sm btn-outline-dark w-100 rounded-pill">
+                {% if user in camp.registered_donors.all %}
+                  <i class="fa-solid fa-check text-success me-1"></i> You are Registered
+                {% else %}
+                  <i class="fa-solid fa-plus me-1"></i> Register for Camp
+                {% endif %}
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

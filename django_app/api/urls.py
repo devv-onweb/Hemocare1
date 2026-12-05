@@ -1,0 +1,65 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    # Health checks
+    path('health', views.health_check, name='api_health_check'),
+
+    # Auth routes
+    path('auth/register', views.auth_register, name='api_auth_register'),
+    path('auth/register-user', views.auth_register, name='api_auth_register_user'),
+    path('auth/login', views.auth_login, name='api_auth_login'),
+    path('auth/me', views.auth_me, name='api_auth_me'),
+    path('auth/profile', views.auth_profile_update, name='api_auth_profile'),
+
+    # Patient Profile
+    path('patient/profile', views.patient_profile_view, name='api_patient_profile'),
+    path('user/profile', views.patient_profile_view, name='api_user_profile'),
+
+    # Patient Medicines & Orders
+    path('patient/medicines', views.patient_medicines_list, name='api_patient_medicines'),
+    path('patient/medicines/order', views.patient_place_order, name='api_patient_place_order'),
+    path('patient/orders', views.patient_orders_list, name='api_patient_orders'),
+
+    # Doctors, Preferred Doctor & Messages
+    path('patient/doctors', views.patient_doctors_list, name='api_patient_doctors'),
+    path('patient/doctors/<int:doctor_id>/prefer', views.patient_prefer_doctor, name='api_patient_prefer_doctor'),
+    path('patient/doctors/<int:doctor_id>/messages', views.patient_doctor_messages, name='api_patient_doctor_messages'),
+
+    # Consultations & Meetings
+    path('patient/meetings', views.patient_meetings, name='api_patient_meetings'),
+
+    # Blood Donation Camps
+    path('patient/camps', views.patient_camps_list, name='api_patient_camps'),
+
+    # Health Notifications
+    path('patient/notifications', views.patient_notifications_list, name='api_patient_notifications'),
+    path('patient/notifications/read-all', views.patient_notifications_read_all, name='api_patient_notifications_read_all'),
+    path('patient/notifications/<int:notif_id>/read', views.patient_notification_read, name='api_patient_notification_read'),
+    path('patient/notifications/<int:notif_id>', views.patient_notification_delete, name='api_patient_notification_delete'),
+    path('patient/notifications/tip', views.patient_notification_generate_tip, name='api_patient_notification_tip'),
+
+    # User Notifications aliases
+    path('user/notifications', views.patient_notifications_list, name='api_user_notifications'),
+    path('user/notifications/<int:notif_id>/read', views.patient_notification_read, name='api_user_notification_read'),
+
+    # Pathology Reports & AI Diagnosis
+    path('patient/reports', views.patient_reports_list, name='api_patient_reports'),
+    path('patient/reports/upload', views.patient_reports_list, name='api_patient_reports_upload'),
+    path('patient/reports/<int:report_id>', views.patient_report_delete, name='api_patient_report_delete'),
+    path('user/reports', views.patient_reports_list, name='api_user_reports'),
+    path('user/reports/<int:report_id>', views.patient_report_delete, name='api_user_report_delete'),
+
+    # AI Health Chatbot
+    path('chatbot/message', views.chatbot_message_view, name='api_chatbot_message'),
+    path('chatbot/history', views.chatbot_history_view, name='api_chatbot_history'),
+    path('patient/chatbot', views.chatbot_message_view, name='api_patient_chatbot'),
+    path('patient/chatbot/message', views.chatbot_message_view, name='api_patient_chatbot_message'),
+    path('patient/chatbot/history', views.chatbot_history_view, name='api_patient_chatbot_history'),
+
+    # Blood Inventory & Emergency Requisitions
+    path('inventory', views.blood_inventory_api, name='api_blood_inventory'),
+    path('requests', views.blood_requests_api, name='api_blood_requests'),
+    path('requests/<int:req_id>/fulfill', views.blood_request_fulfill_api, name='api_blood_request_fulfill'),
+    path('requests/<int:req_id>/reject', views.blood_request_reject_api, name='api_blood_request_reject'),
+]
