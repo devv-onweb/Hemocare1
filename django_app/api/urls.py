@@ -11,6 +11,9 @@ urlpatterns = [
     path('auth/login', views.auth_login, name='api_auth_login'),
     path('auth/me', views.auth_me, name='api_auth_me'),
     path('auth/profile', views.auth_profile_update, name='api_auth_profile'),
+    path('auth/change-password', views.auth_change_password, name='api_auth_change_password'),
+    path('auth/forgot-password', views.auth_forgot_password, name='api_auth_forgot_password'),
+    path('auth/reset-password', views.auth_reset_password, name='api_auth_reset_password'),
 
     # Patient Profile
     path('patient/profile', views.patient_profile_view, name='api_patient_profile'),

@@ -15,6 +15,7 @@ import UserLayout from './components/user/UserLayout.js';
 import PatientLogin from './pages/PatientLogin.js';
 import StaffLogin from './pages/StaffLogin.js';
 import PatientRegister from './pages/PatientRegister.js';
+import ForgotPassword from './pages/ForgotPassword.js';
 import NotFound from './pages/NotFound.js';
 
 // Patient Feature Pages
@@ -48,10 +49,11 @@ const AppContent: React.FC = () => {
           {/* Staff & Clinical Access Portal (Hospital | Admin | Donor) */}
           <Route path="/staff-login" element={<StaffLogin />} />
 
-          {/* Registration */}
+          {/* Registration & Password Reset */}
           <Route path="/register" element={<PatientRegister />} />
           <Route path="/patient/register" element={<PatientRegister />} />
           <Route path="/user/register" element={<PatientRegister />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
 
           {/* Unified All-Role Portal Features */}
           <Route element={<ProtectedRoute allowedRoles={['USER', 'PATIENT', 'ADMIN', 'HOSPITAL', 'DONOR', 'DOCTOR']} />}>

@@ -1,6 +1,10 @@
 import json
 import random
+import hashlib
 from datetime import datetime, date
+from django.conf import settings
+from django.core import signing
+from django.core.mail import send_mail
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth import get_user_model
@@ -232,6 +236,155 @@ def auth_me(request):
     return JsonResponse({
         'success': True,
         'user': format_user_data(request.user),
+    })
+
+
+def _make_reset_token(user):
+    pw_fp = hashlib.sha256(user.password.encode('utf-8')).hexdigest()[:12]
+    signer = signing.TimestampSigner(salt='hemocare-password-reset')
+    return signer.sign_object({'uid': user.id, 'fp': pw_fp})
+
+
+def _verify_reset_token(token, max_age=900):
+    signer = signing.TimestampSigner(salt='hemocare-password-reset')
+    payload = signer.unsign_object(token, max_age=max_age)
+    user = User.objects.filter(id=payload.get('uid')).first()
+    if not user:
+        return None
+    expected_fp = hashlib.sha256(user.password.encode('utf-8')).hexdigest()[:12]
+    if payload.get('fp') != expected_fp:
+        return None
+    return user
+
+
+@csrf_exempt
+@jwt_required
+def auth_change_password(request):
+    if request.method not in ['POST', 'PUT']:
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        body = request.POST.dict()
+
+    current_password = body.get('currentPassword') or body.get('current_password') or ''
+    new_password = body.get('newPassword') or body.get('new_password') or ''
+    confirm_password = body.get('confirmPassword') or body.get('confirm_password')
+
+    if not current_password or not new_password:
+        return JsonResponse({'success': False, 'message': 'Current and new passwords are required.'}, status=400)
+
+    if not request.user.check_password(current_password):
+        return JsonResponse({'success': False, 'message': 'Current password is incorrect.'}, status=400)
+
+    if len(new_password) < 6:
+        return JsonResponse({'success': False, 'message': 'New password must be at least 6 characters.'}, status=400)
+
+    if confirm_password is not None and new_password != confirm_password:
+        return JsonResponse({'success': False, 'message': 'New passwords do not match.'}, status=400)
+
+    request.user.set_password(new_password)
+    request.user.save()
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Password changed successfully.',
+    })
+
+
+@csrf_exempt
+def auth_forgot_password(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        body = request.POST.dict()
+
+    identifier = (body.get('identifier') or body.get('email') or body.get('username') or '').strip()
+    if not identifier:
+        return JsonResponse({'success': False, 'message': 'Please enter your email address or username.'}, status=400)
+
+    user = User.objects.filter(email__iexact=identifier).first() or User.objects.filter(username__iexact=identifier).first()
+    if not user:
+        return JsonResponse({'success': False, 'message': 'No account found with that email or username.'}, status=404)
+
+    token = _make_reset_token(user)
+    email_sent = False
+    if getattr(settings, 'EMAIL_HOST', None) and user.email:
+        try:
+            send_mail(
+                'Hemocare Password Reset Token',
+                f'Use this 15-minute reset token to set a new password:\n\n{token}\n',
+                getattr(settings, 'DEFAULT_FROM_EMAIL', 'no-reply@hemocare.org'),
+                [user.email],
+                fail_silently=False,
+            )
+            email_sent = True
+        except Exception:
+            email_sent = False
+
+    raw_email = user.email or user.username
+    if '@' in raw_email:
+        local, domain = raw_email.split('@', 1)
+        masked = f"{local[:2]}***@{domain}"
+    else:
+        masked = f"{raw_email[:2]}***"
+
+    response_data = {
+        'success': True,
+        'message': (
+            f'Reset instructions sent to {masked}.'
+            if email_sent
+            else f'One-time 15-minute reset token generated for {masked}.'
+        ),
+        'maskedAccount': masked,
+        'deliveryMode': 'email' if email_sent else 'preview',
+    }
+    if not email_sent:
+        response_data['resetToken'] = token
+
+    return JsonResponse(response_data)
+
+
+@csrf_exempt
+def auth_reset_password(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        body = request.POST.dict()
+
+    token = (body.get('token') or '').strip()
+    new_password = body.get('newPassword') or body.get('new_password') or ''
+    confirm_password = body.get('confirmPassword') or body.get('confirm_password')
+
+    if not token or not new_password:
+        return JsonResponse({'success': False, 'message': 'Reset token and new password are required.'}, status=400)
+
+    if len(new_password) < 6:
+        return JsonResponse({'success': False, 'message': 'New password must be at least 6 characters.'}, status=400)
+
+    if confirm_password is not None and new_password != confirm_password:
+        return JsonResponse({'success': False, 'message': 'Passwords do not match.'}, status=400)
+
+    try:
+        user = _verify_reset_token(token)
+    except signing.SignatureExpired:
+        return JsonResponse({'success': False, 'message': 'Reset token has expired. Please request a new one.'}, status=400)
+    except Exception:
+        user = None
+
+    if not user:
+        return JsonResponse({'success': False, 'message': 'Invalid or already used reset token.'}, status=400)
+
+    user.set_password(new_password)
+    user.save()
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Password reset successful. You can now sign in with your new password.',
     })
 
 

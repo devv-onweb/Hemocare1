@@ -10,6 +10,9 @@ import {
   Save,
   Scale,
   Ruler,
+  Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
@@ -34,6 +37,14 @@ export const PatientProfile: React.FC = () => {
   const [emergencyContact, setEmergencyContact] = useState<string>('');
   const [conditions, setConditions] = useState<string>('');
   const [allergies, setAllergies] = useState<string>('');
+
+  // Change Password State
+  const [currentPassword, setCurrentPassword] = useState<string>('');
+  const [newPassword, setNewPassword] = useState<string>('');
+  const [confirmPassword, setConfirmPassword] = useState<string>('');
+  const [showPasswords, setShowPasswords] = useState<boolean>(false);
+  const [changingPassword, setChangingPassword] = useState<boolean>(false);
+  const [pwNotice, setPwNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const populateFromData = (userData: any) => {
     if (!userData) return;
@@ -322,6 +333,141 @@ export const PatientProfile: React.FC = () => {
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? 'Saving...' : 'Save Profile Changes'}</span>
+          </button>
+        </div>
+      </form>
+
+      {/* Change Password Section (Independent Form) */}
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setPwNotice(null);
+          if (newPassword.length < 6) {
+            setPwNotice({ type: 'error', text: 'New password must be at least 6 characters long.' });
+            return;
+          }
+          if (newPassword !== confirmPassword) {
+            setPwNotice({ type: 'error', text: 'New password and confirmation do not match.' });
+            return;
+          }
+          try {
+            setChangingPassword(true);
+            const res = await axiosClient.post<{ success: boolean; message: string }>('/auth/change-password', {
+              currentPassword,
+              newPassword,
+              confirmPassword,
+            });
+            if (res.data?.success) {
+              setPwNotice({ type: 'success', text: res.data.message || 'Password updated successfully.' });
+              toast.success('Password changed');
+              setCurrentPassword('');
+              setNewPassword('');
+              setConfirmPassword('');
+            }
+          } catch (err: any) {
+            const msg = err?.response?.data?.message || 'Failed to update password.';
+            setPwNotice({ type: 'error', text: msg });
+            toast.error(msg);
+          } finally {
+            setChangingPassword(false);
+          }
+        }}
+        className="calm-card p-6 space-y-4 text-xs"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-heading font-semibold text-sm text-ink-900 flex items-center gap-2">
+            <Lock className="w-4 h-4 text-sky-500" />
+            <span>Account Security & Change Password</span>
+          </h2>
+          <button
+            type="button"
+            aria-pressed={showPasswords}
+            onClick={() => setShowPasswords((prev) => !prev)}
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-600 hover:text-river-700 cursor-pointer"
+          >
+            {showPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <span>{showPasswords ? 'Hide Passwords' : 'Show Passwords'}</span>
+          </button>
+        </div>
+
+        {pwNotice && (
+          <div
+            role={pwNotice.type === 'error' ? 'alert' : 'status'}
+            aria-live="polite"
+            className={`p-3 rounded-xl border flex items-center gap-2 text-xs font-medium ${
+              pwNotice.type === 'success'
+                ? 'bg-mint-100/80 border-mint-300 text-river-800'
+                : 'bg-rose-50 border-rose-200 text-danger'
+            }`}
+          >
+            {pwNotice.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+            <span>{pwNotice.text}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label htmlFor="profile-current-password" className="block text-ink-700 font-medium mb-1">
+              Current Password *
+            </label>
+            <input
+              id="profile-current-password"
+              name="currentPassword"
+              type={showPasswords ? 'text' : 'password'}
+              required
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder="Enter current password"
+              className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="profile-new-password" className="block text-ink-700 font-medium mb-1">
+              New Password (min 6 chars) *
+            </label>
+            <input
+              id="profile-new-password"
+              name="newPassword"
+              type={showPasswords ? 'text' : 'password'}
+              required
+              minLength={6}
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Enter new password"
+              className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="profile-confirm-password" className="block text-ink-700 font-medium mb-1">
+              Confirm New Password *
+            </label>
+            <input
+              id="profile-confirm-password"
+              name="confirmPassword"
+              type={showPasswords ? 'text' : 'password'}
+              required
+              minLength={6}
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Re-enter new password"
+              className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={changingPassword}
+            className="flex items-center gap-2 px-6 py-2.5 bg-river-600 hover:bg-river-700 text-white font-semibold text-xs rounded-btn shadow-soft transition-calm disabled:opacity-50 cursor-pointer"
+          >
+            <Lock className="w-3.5 h-3.5" />
+            <span>{changingPassword ? 'Updating...' : 'Update Password'}</span>
           </button>
         </div>
       </form>

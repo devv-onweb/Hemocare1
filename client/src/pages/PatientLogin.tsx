@@ -187,9 +187,17 @@ export const PatientLogin: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="login-password" className="block text-xs font-medium text-ink-700 mb-1.5">
-                  Password
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="login-password" className="block text-xs font-medium text-ink-700">
+                    Password
+                  </label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-[11px] font-medium text-sky-600 hover:text-river-700 hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-ink-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input

@@ -27,6 +27,7 @@ urlpatterns = [
     path('', acc_views.home_view, name='home'),
     path('register/', acc_views.register_view, name='register'),
     path('login/', acc_views.login_view, name='login'),
+    path('forgot-password/', acc_views.forgot_password_view, name='forgot_password'),
     path('logout/', acc_views.logout_view, name='logout'),
     path('profile/', acc_views.profile_view, name='profile'),
     path('dashboard/', acc_views.dashboard_dispatcher_view, name='dashboard'),

@@ -1,8 +1,10 @@
 from django.shortcuts import render, redirect
-from django.contrib.auth import login, logout
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth import login, logout, update_session_auth_hash, get_user_model
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.core import signing
+import hashlib
 from .forms import UserRegistrationForm, UserProfileForm
 from .models import UserProfile
 from bloodbank.models import BloodInventory, BloodCamp, BloodRequest, Donation, sync_inventory_counts
@@ -89,16 +91,86 @@ def logout_view(request):
 @login_required
 def profile_view(request):
     profile, created = UserProfile.objects.get_or_create(user=request.user)
-    if request.method == 'POST':
+    if request.method == 'POST' and request.POST.get('action') == 'change_password':
+        form = UserProfileForm(instance=profile)
+        pw_form = PasswordChangeForm(request.user, request.POST)
+        if pw_form.is_valid():
+            user = pw_form.save()
+            update_session_auth_hash(request, user)
+            messages.success(request, "Your password has been changed successfully.")
+            return redirect('profile')
+        else:
+            messages.error(request, "Please correct the password errors below.")
+    elif request.method == 'POST':
         form = UserProfileForm(request.POST, instance=profile)
+        pw_form = PasswordChangeForm(request.user)
         if form.is_valid():
             form.save()
             messages.success(request, "Your medical profile and vital parameters have been updated successfully.")
             return redirect('profile')
     else:
         form = UserProfileForm(instance=profile)
+        pw_form = PasswordChangeForm(request.user)
 
-    return render(request, 'accounts/profile.html', {'form': form, 'profile': profile})
+    return render(request, 'accounts/profile.html', {'form': form, 'pw_form': pw_form, 'profile': profile})
+
+
+def forgot_password_view(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+
+    reset_token = None
+    masked_account = None
+    step = 'request'
+
+    if request.method == 'POST':
+        action = request.POST.get('action', 'request')
+        if action == 'request':
+            identifier = (request.POST.get('identifier') or '').strip()
+            UserModel = get_user_model()
+            user = UserModel.objects.filter(email__iexact=identifier).first() or UserModel.objects.filter(username__iexact=identifier).first()
+            if not user:
+                messages.error(request, "No account found matching that email or username.")
+            else:
+                pw_fp = hashlib.sha256(user.password.encode('utf-8')).hexdigest()[:12]
+                signer = signing.TimestampSigner(salt='hemocare-password-reset')
+                reset_token = signer.sign_object({'uid': user.id, 'fp': pw_fp})
+                masked_account = user.email or user.username
+                step = 'reset'
+                messages.info(request, "One-time 15-minute reset token generated. Enter your new password below.")
+        elif action == 'reset':
+            step = 'reset'
+            token = (request.POST.get('token') or '').strip()
+            new_pw = request.POST.get('new_password') or ''
+            confirm_pw = request.POST.get('confirm_password') or ''
+            reset_token = token
+            if len(new_pw) < 6:
+                messages.error(request, "New password must be at least 6 characters long.")
+            elif new_pw != confirm_pw:
+                messages.error(request, "Passwords do not match.")
+            else:
+                try:
+                    signer = signing.TimestampSigner(salt='hemocare-password-reset')
+                    payload = signer.unsign_object(token, max_age=900)
+                    user = get_user_model().objects.filter(id=payload.get('uid')).first()
+                    expected_fp = hashlib.sha256(user.password.encode('utf-8')).hexdigest()[:12] if user else None
+                    if not user or payload.get('fp') != expected_fp:
+                        messages.error(request, "Invalid or already used reset token.")
+                    else:
+                        user.set_password(new_pw)
+                        user.save()
+                        messages.success(request, "Password reset successful! Sign in with your new password.")
+                        return redirect('login')
+                except signing.SignatureExpired:
+                    messages.error(request, "Reset token expired. Please request a new one.")
+                except Exception:
+                    messages.error(request, "Invalid reset token.")
+
+    return render(request, 'accounts/password_reset.html', {
+        'step': step,
+        'reset_token': reset_token,
+        'masked_account': masked_account,
+    })
 
 
 @login_required

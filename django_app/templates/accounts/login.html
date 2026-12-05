@@ -40,8 +40,9 @@
           </div>
         </div>
 
-        <div class="text-center mt-3 small text-muted">
-          Don't have an account? <a href="{% url 'register' %}" class="text-danger fw-bold text-decoration-none">Create Account</a>
+        <div class="text-center mt-3 small text-muted d-flex justify-content-between">
+          <a href="{% url 'forgot_password' %}" class="text-danger fw-semibold text-decoration-none">Forgot Password?</a>
+          <span>New here? <a href="{% url 'register' %}" class="text-danger fw-bold text-decoration-none">Create Account</a></span>
         </div>
       </div>
     </div>
