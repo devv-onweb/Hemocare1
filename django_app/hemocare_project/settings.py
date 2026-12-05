@@ -113,11 +113,21 @@ WSGI_APPLICATION = 'hemocare_project.wsgi.application'
 # Supports both PostgreSQL (via DATABASE_URL on Render/Neon/Railway) and SQLite3 (default local)
 import dj_database_url
 
-DATABASE_URL = os.environ.get('DATABASE_URL')
+DATABASE_URL = (os.environ.get('DATABASE_URL') or '').strip().strip('"').strip("'")
+if DATABASE_URL.startswith('psql '):
+    DATABASE_URL = DATABASE_URL[5:].strip().strip('"').strip("'")
+if DATABASE_URL.startswith('DATABASE_URL='):
+    DATABASE_URL = DATABASE_URL.split('=', 1)[1].strip().strip('"').strip("'")
+
 if DATABASE_URL:
+    if '://' not in DATABASE_URL or not DATABASE_URL.split('://', 1)[0]:
+        raise ValueError(
+            "Invalid DATABASE_URL format: must start with 'postgresql://'. "
+            "In Render, paste the full Internal/External Database URL without quotes."
+        )
     DATABASES = {
-        'default': dj_database_url.config(
-            default=DATABASE_URL,
+        'default': dj_database_url.parse(
+            DATABASE_URL,
             conn_max_age=600,
             conn_health_checks=True,
         )
