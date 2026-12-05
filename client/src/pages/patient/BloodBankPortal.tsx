@@ -52,12 +52,13 @@ export const BloodBankPortal: React.FC = () => {
   const fetchBloodBankData = async () => {
     try {
       setLoading(true);
-      const [invRes, reqRes] = await Promise.all([
-        axiosClient.get<{ success: boolean; data: { inventory: InventoryItem[] } }>('/inventory'),
-        axiosClient.get<{ success: boolean; data: { requests: BloodRequestItem[] } }>('/requests'),
-      ]);
+      const invRes = await axiosClient.get<{ success: boolean; data: { inventory: InventoryItem[] } }>('/inventory');
       if (invRes.data?.success) setInventory(invRes.data.data?.inventory || []);
-      if (reqRes.data?.success) setRequests(reqRes.data.data?.requests || []);
+
+      if (isStaffOrAdmin) {
+        const reqRes = await axiosClient.get<{ success: boolean; data: { requests: BloodRequestItem[] } }>('/requests');
+        if (reqRes.data?.success) setRequests(reqRes.data.data?.requests || []);
+      }
     } catch {
       toast.error('Unable to load live blood bank data.');
     } finally {
@@ -176,9 +177,9 @@ export const BloodBankPortal: React.FC = () => {
         </div>
       </section>
 
-      {/* Request Blood Form + Requisitions Queue */}
+      {/* Request Blood Form (+ Requisitions Queue for Staff/Admin only) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section aria-labelledby="req-form-heading" className="lg:col-span-5 bg-white rounded-card border border-sky-100 p-5 shadow-soft">
+        <section aria-labelledby="req-form-heading" className={`${isStaffOrAdmin ? 'lg:col-span-5' : 'lg:col-span-12'} bg-white rounded-card border border-sky-100 p-5 shadow-soft`}>
           <h2 id="req-form-heading" className="text-sm font-heading font-semibold text-ink-900 mb-3">
             Submit Blood Requisition
           </h2>
@@ -280,50 +281,50 @@ export const BloodBankPortal: React.FC = () => {
           </form>
         </section>
 
-        <section aria-labelledby="req-table-heading" className="lg:col-span-7 bg-white rounded-card border border-sky-100 p-5 shadow-soft">
-          <div className="flex items-center justify-between mb-3">
-            <h2 id="req-table-heading" className="text-sm font-heading font-semibold text-ink-900">
-              Active Requisitions ({requests.length})
-            </h2>
-            <span className="text-[11px] text-ink-500 flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              <span>Real-time status</span>
-            </span>
-          </div>
+        {isStaffOrAdmin && (
+          <section aria-labelledby="req-table-heading" className="lg:col-span-7 bg-white rounded-card border border-sky-100 p-5 shadow-soft">
+            <div className="flex items-center justify-between mb-3">
+              <h2 id="req-table-heading" className="text-sm font-heading font-semibold text-ink-900">
+                Active Requisitions ({requests.length})
+              </h2>
+              <span className="text-[11px] text-ink-500 flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                <span>Real-time status</span>
+              </span>
+            </div>
 
-          <div tabIndex={0} role="region" aria-labelledby="req-table-heading" className="overflow-auto max-h-[380px]">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="sticky top-0 bg-mist-50 border-b border-sky-100 text-ink-600">
-                <tr>
-                  <th className="py-2 px-2.5 font-semibold">Patient</th>
-                  <th className="py-2 px-2.5 font-semibold">Group</th>
-                  <th className="py-2 px-2.5 font-semibold">Units</th>
-                  <th className="py-2 px-2.5 font-semibold">Urgency</th>
-                  <th className="py-2 px-2.5 font-semibold">Status</th>
-                  {isStaffOrAdmin && <th className="py-2 px-2.5 font-semibold">Action</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {requests.map((req) => (
-                  <tr key={req.id} className="hover:bg-sky-50/40">
-                    <th scope="row" className="py-2.5 px-2.5 font-medium text-ink-900">
-                      <div>{req.patient_name}</div>
-                      <div className="text-[11px] font-normal text-ink-500 truncate max-w-[160px]">{req.hospital_name}</div>
-                    </th>
-                    <td className="py-2.5 px-2.5 font-semibold">{formatBloodGroup(req.blood_group)}</td>
-                    <td className="py-2.5 px-2.5">{req.units_requested}</td>
-                    <td className="py-2.5 px-2.5">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge(req.urgency)}`}>
-                        {req.urgency === 'CRITICAL' && <AlertTriangle className="w-3 h-3" />}
-                        {req.urgency}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-2.5">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge(req.status)}`}>
-                        {req.status}
-                      </span>
-                    </td>
-                    {isStaffOrAdmin && (
+            <div tabIndex={0} role="region" aria-labelledby="req-table-heading" className="overflow-auto max-h-[380px]">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="sticky top-0 bg-mist-50 border-b border-sky-100 text-ink-600">
+                  <tr>
+                    <th className="py-2 px-2.5 font-semibold">Patient</th>
+                    <th className="py-2 px-2.5 font-semibold">Group</th>
+                    <th className="py-2 px-2.5 font-semibold">Units</th>
+                    <th className="py-2 px-2.5 font-semibold">Urgency</th>
+                    <th className="py-2 px-2.5 font-semibold">Status</th>
+                    <th className="py-2 px-2.5 font-semibold">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {requests.map((req) => (
+                    <tr key={req.id} className="hover:bg-sky-50/40">
+                      <th scope="row" className="py-2.5 px-2.5 font-medium text-ink-900">
+                        <div>{req.patient_name}</div>
+                        <div className="text-[11px] font-normal text-ink-500 truncate max-w-[160px]">{req.hospital_name}</div>
+                      </th>
+                      <td className="py-2.5 px-2.5 font-semibold">{formatBloodGroup(req.blood_group)}</td>
+                      <td className="py-2.5 px-2.5">{req.units_requested}</td>
+                      <td className="py-2.5 px-2.5">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge(req.urgency)}`}>
+                          {req.urgency === 'CRITICAL' && <AlertTriangle className="w-3 h-3" />}
+                          {req.urgency}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-2.5">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge(req.status)}`}>
+                          {req.status}
+                        </span>
+                      </td>
                       <td className="py-2.5 px-2.5">
                         {req.status === 'PENDING' || req.status === 'APPROVED' ? (
                           <div className="flex items-center gap-1.5">
@@ -350,20 +351,20 @@ export const BloodBankPortal: React.FC = () => {
                           <span className="text-[11px] text-ink-400">—</span>
                         )}
                       </td>
-                    )}
-                  </tr>
-                ))}
-                {requests.length === 0 && (
-                  <tr>
-                    <td colSpan={isStaffOrAdmin ? 6 : 5} className="py-6 text-center text-ink-500">
-                      No blood requisitions found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                    </tr>
+                  ))}
+                  {requests.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-6 text-center text-ink-500">
+                        No blood requisitions found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
