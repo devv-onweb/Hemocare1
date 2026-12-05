@@ -8,11 +8,13 @@ import {
   RefreshCw,
   ShieldCheck,
   Clock,
+  Heart,
+  Calendar,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.js';
-import { formatBloodGroup } from '../../types/index.js';
+import { Camp, formatBloodGroup } from '../../types/index.js';
 
 interface InventoryItem {
   blood_group: string;
@@ -32,6 +34,16 @@ interface BloodRequestItem {
   requester?: { name: string };
 }
 
+interface DonationItem {
+  id: string;
+  blood_group: string;
+  units_donated: number;
+  donation_date: string;
+  camp_name: string;
+  status: string;
+  certificate_number?: string;
+}
+
 const BLOOD_GROUPS = ['A_POS', 'A_NEG', 'B_POS', 'B_NEG', 'AB_POS', 'AB_NEG', 'O_POS', 'O_NEG'];
 
 export const BloodBankPortal: React.FC = () => {
@@ -40,20 +52,53 @@ export const BloodBankPortal: React.FC = () => {
 
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [requests, setRequests] = useState<BloodRequestItem[]>([]);
+  const [camps, setCamps] = useState<Camp[]>([]);
+  const [donations, setDonations] = useState<DonationItem[]>([]);
+  const [eligible, setEligible] = useState<boolean>(true);
+  const [daysRemaining, setDaysRemaining] = useState<number>(0);
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [donating, setDonating] = useState(false);
 
+  // Blood Requisition Form State
   const [patientName, setPatientName] = useState(user?.name || '');
   const [bloodGroup, setBloodGroup] = useState('O_POS');
   const [unitsRequested, setUnitsRequested] = useState('1');
   const [hospitalName, setHospitalName] = useState('Sahyadri Hospital, Deccan, Pune');
   const [urgency, setUrgency] = useState('URGENT');
 
+  // Blood Donation Registration Form State
+  const [donorBloodGroup, setDonorBloodGroup] = useState(user?.blood_group || user?.profile?.blood_group || 'O_POS');
+  const [donationDate, setDonationDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedCampId, setSelectedCampId] = useState('');
+  const [hemoglobinLevel, setHemoglobinLevel] = useState('');
+
   const fetchBloodBankData = async () => {
     try {
       setLoading(true);
-      const invRes = await axiosClient.get<{ success: boolean; data: { inventory: InventoryItem[] } }>('/inventory');
-      if (invRes.data?.success) setInventory(invRes.data.data?.inventory || []);
+      const [invRes, campsRes, donRes] = await Promise.allSettled([
+        axiosClient.get<{ success: boolean; data: { inventory: InventoryItem[] } }>('/inventory'),
+        axiosClient.get<{ success: boolean; camps: Camp[] }>('/patient/camps'),
+        axiosClient.get<{
+          success: boolean;
+          eligible: boolean;
+          daysRemaining: number;
+          donations: DonationItem[];
+        }>('/patient/donations'),
+      ]);
+
+      if (invRes.status === 'fulfilled' && invRes.value.data?.success) {
+        setInventory(invRes.value.data.data?.inventory || []);
+      }
+      if (campsRes.status === 'fulfilled' && campsRes.value.data?.success) {
+        setCamps(campsRes.value.data.camps || []);
+      }
+      if (donRes.status === 'fulfilled' && donRes.value.data?.success) {
+        setEligible(donRes.value.data.eligible ?? true);
+        setDaysRemaining(donRes.value.data.daysRemaining ?? 0);
+        setDonations(donRes.value.data.donations || []);
+      }
 
       if (isStaffOrAdmin) {
         const reqRes = await axiosClient.get<{ success: boolean; data: { requests: BloodRequestItem[] } }>('/requests');
@@ -69,6 +114,28 @@ export const BloodBankPortal: React.FC = () => {
   useEffect(() => {
     fetchBloodBankData();
   }, []);
+
+  const handleRegisterDonation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setDonating(true);
+      const res = await axiosClient.post<{ success: boolean; message: string }>('/patient/donations', {
+        blood_group: donorBloodGroup,
+        donation_date: donationDate,
+        camp_id: selectedCampId || null,
+        hemoglobin_level: hemoglobinLevel ? Number(hemoglobinLevel) : null,
+      });
+      if (res.data?.success) {
+        toast.success(res.data.message || 'Registered for blood donation!');
+        setHemoglobinLevel('');
+        await fetchBloodBankData();
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Could not register blood donation.');
+    } finally {
+      setDonating(false);
+    }
+  };
 
   const handleSubmitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,10 +192,10 @@ export const BloodBankPortal: React.FC = () => {
         <div>
           <h1 className="text-2xl font-heading font-bold text-ink-900 flex items-center gap-2">
             <Droplet className="w-6 h-6 text-rose-500" />
-            <span>Blood Bank & Emergency Command</span>
+            <span>Blood Bank & Donation Portal</span>
           </h1>
           <p className="text-xs text-ink-600 mt-1">
-            Live FEFO unit stock, emergency blood requisitions, and role-aware dispatch in one unified portal.
+            Check live blood inventory, register to donate blood, or submit an urgent blood requisition—all from one account.
           </p>
         </div>
 
@@ -177,9 +244,144 @@ export const BloodBankPortal: React.FC = () => {
         </div>
       </section>
 
-      {/* Request Blood Form (+ Requisitions Queue for Staff/Admin only) */}
+      {/* Register to Donate Blood + Submit Blood Requisition */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section aria-labelledby="req-form-heading" className={`${isStaffOrAdmin ? 'lg:col-span-5' : 'lg:col-span-12'} bg-white rounded-card border border-sky-100 p-5 shadow-soft`}>
+        <section aria-labelledby="donate-form-heading" className="lg:col-span-6 bg-white rounded-card border border-rose-100 p-5 shadow-soft space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="donate-form-heading" className="text-sm font-heading font-semibold text-ink-900 flex items-center gap-2">
+              <Heart className="w-4 h-4 text-rose-500" />
+              <span>Register to Donate Blood</span>
+            </h2>
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
+                eligible
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-amber-50 text-amber-700 border-amber-200'
+              }`}
+            >
+              {eligible ? 'Eligible Now' : `Cooldown: ${daysRemaining}d left`}
+            </span>
+          </div>
+
+          <form onSubmit={handleRegisterDonation} aria-labelledby="donate-form-heading" className="space-y-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="donate-blood-group" className="block text-xs font-medium text-ink-700 mb-1">
+                  Your Blood Group
+                </label>
+                <select
+                  id="donate-blood-group"
+                  name="blood_group"
+                  value={donorBloodGroup}
+                  onChange={(e) => setDonorBloodGroup(e.target.value)}
+                  className="w-full px-3 py-2 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                >
+                  {BLOOD_GROUPS.map((bg) => (
+                    <option key={bg} value={bg}>
+                      {formatBloodGroup(bg)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="donate-date" className="block text-xs font-medium text-ink-700 mb-1">
+                  Preferred Donation Date
+                </label>
+                <input
+                  id="donate-date"
+                  name="donation_date"
+                  type="date"
+                  required
+                  value={donationDate}
+                  onChange={(e) => setDonationDate(e.target.value)}
+                  className="w-full px-3 py-2 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="donate-camp" className="block text-xs font-medium text-ink-700 mb-1">
+                  Donation Camp / Center
+                </label>
+                <select
+                  id="donate-camp"
+                  name="camp_id"
+                  value={selectedCampId}
+                  onChange={(e) => setSelectedCampId(e.target.value)}
+                  className="w-full px-3 py-2 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                >
+                  <option value="">Central Blood Bank (Walk-In)</option>
+                  {camps.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.city})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="donate-hb" className="block text-xs font-medium text-ink-700 mb-1">
+                  Hemoglobin g/dL (Optional, min 12.5)
+                </label>
+                <input
+                  id="donate-hb"
+                  name="hemoglobin_level"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="e.g. 13.8"
+                  value={hemoglobinLevel}
+                  onChange={(e) => setHemoglobinLevel(e.target.value)}
+                  className="w-full px-3 py-2 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={donating || !eligible}
+              className="w-full py-2.5 px-4 rounded-btn bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition-calm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            >
+              <Heart className="w-3.5 h-3.5" />
+              <span>{donating ? 'Registering...' : 'Register for Blood Donation'}</span>
+            </button>
+          </form>
+
+          {/* My Donation Registrations */}
+          <div className="pt-3 border-t border-slate-100 space-y-2">
+            <h3 className="text-xs font-semibold text-ink-800 flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-rose-500" />
+              <span>My Blood Donation Registrations ({donations.length})</span>
+            </h3>
+            {donations.length === 0 ? (
+              <p className="text-[11px] text-ink-500">You have not registered for a blood donation yet.</p>
+            ) : (
+              <div className="space-y-2 max-h-40 overflow-auto">
+                {donations.map((d) => (
+                  <div
+                    key={d.id}
+                    className="p-2.5 rounded-xl bg-mist-50 border border-slate-100 flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <div className="font-semibold text-ink-900">
+                        {formatBloodGroup(d.blood_group)} • {d.camp_name}
+                      </div>
+                      <div className="text-[11px] text-ink-500">
+                        {d.donation_date} {d.certificate_number ? `• #${d.certificate_number}` : ''}
+                      </div>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge(d.status)}`}>
+                      {d.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section aria-labelledby="req-form-heading" className="lg:col-span-6 bg-white rounded-card border border-sky-100 p-5 shadow-soft">
           <h2 id="req-form-heading" className="text-sm font-heading font-semibold text-ink-900 mb-3">
             Submit Blood Requisition
           </h2>
@@ -280,92 +482,93 @@ export const BloodBankPortal: React.FC = () => {
             </button>
           </form>
         </section>
-
-        {isStaffOrAdmin && (
-          <section aria-labelledby="req-table-heading" className="lg:col-span-7 bg-white rounded-card border border-sky-100 p-5 shadow-soft">
-            <div className="flex items-center justify-between mb-3">
-              <h2 id="req-table-heading" className="text-sm font-heading font-semibold text-ink-900">
-                Active Requisitions ({requests.length})
-              </h2>
-              <span className="text-[11px] text-ink-500 flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                <span>Real-time status</span>
-              </span>
-            </div>
-
-            <div tabIndex={0} role="region" aria-labelledby="req-table-heading" className="overflow-auto max-h-[380px]">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="sticky top-0 bg-mist-50 border-b border-sky-100 text-ink-600">
-                  <tr>
-                    <th className="py-2 px-2.5 font-semibold">Patient</th>
-                    <th className="py-2 px-2.5 font-semibold">Group</th>
-                    <th className="py-2 px-2.5 font-semibold">Units</th>
-                    <th className="py-2 px-2.5 font-semibold">Urgency</th>
-                    <th className="py-2 px-2.5 font-semibold">Status</th>
-                    <th className="py-2 px-2.5 font-semibold">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {requests.map((req) => (
-                    <tr key={req.id} className="hover:bg-sky-50/40">
-                      <th scope="row" className="py-2.5 px-2.5 font-medium text-ink-900">
-                        <div>{req.patient_name}</div>
-                        <div className="text-[11px] font-normal text-ink-500 truncate max-w-[160px]">{req.hospital_name}</div>
-                      </th>
-                      <td className="py-2.5 px-2.5 font-semibold">{formatBloodGroup(req.blood_group)}</td>
-                      <td className="py-2.5 px-2.5">{req.units_requested}</td>
-                      <td className="py-2.5 px-2.5">
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge(req.urgency)}`}>
-                          {req.urgency === 'CRITICAL' && <AlertTriangle className="w-3 h-3" />}
-                          {req.urgency}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-2.5">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge(req.status)}`}>
-                          {req.status}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-2.5">
-                        {req.status === 'PENDING' || req.status === 'APPROVED' ? (
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleDecision(req.id, 'fulfill')}
-                              title="Fulfill via FEFO"
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold cursor-pointer"
-                            >
-                              <CheckCircle2 className="w-3 h-3" />
-                              <span>Fulfill</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDecision(req.id, 'reject')}
-                              title="Reject Request"
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-semibold cursor-pointer"
-                            >
-                              <XCircle className="w-3 h-3" />
-                              <span>Reject</span>
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-ink-400">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                  {requests.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="py-6 text-center text-ink-500">
-                        No blood requisitions found.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
       </div>
+
+      {/* Staff/Admin Only: Active Requisitions Command Queue */}
+      {isStaffOrAdmin && (
+        <section aria-labelledby="req-table-heading" className="bg-white rounded-card border border-sky-100 p-5 shadow-soft">
+          <div className="flex items-center justify-between mb-3">
+            <h2 id="req-table-heading" className="text-sm font-heading font-semibold text-ink-900">
+              Active Requisitions ({requests.length})
+            </h2>
+            <span className="text-[11px] text-ink-500 flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              <span>Real-time status</span>
+            </span>
+          </div>
+
+          <div tabIndex={0} role="region" aria-labelledby="req-table-heading" className="overflow-auto max-h-[380px]">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead className="sticky top-0 bg-mist-50 border-b border-sky-100 text-ink-600">
+                <tr>
+                  <th className="py-2 px-2.5 font-semibold">Patient</th>
+                  <th className="py-2 px-2.5 font-semibold">Group</th>
+                  <th className="py-2 px-2.5 font-semibold">Units</th>
+                  <th className="py-2 px-2.5 font-semibold">Urgency</th>
+                  <th className="py-2 px-2.5 font-semibold">Status</th>
+                  <th className="py-2 px-2.5 font-semibold">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {requests.map((req) => (
+                  <tr key={req.id} className="hover:bg-sky-50/40">
+                    <th scope="row" className="py-2.5 px-2.5 font-medium text-ink-900">
+                      <div>{req.patient_name}</div>
+                      <div className="text-[11px] font-normal text-ink-500 truncate max-w-[160px]">{req.hospital_name}</div>
+                    </th>
+                    <td className="py-2.5 px-2.5 font-semibold">{formatBloodGroup(req.blood_group)}</td>
+                    <td className="py-2.5 px-2.5">{req.units_requested}</td>
+                    <td className="py-2.5 px-2.5">
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge(req.urgency)}`}>
+                        {req.urgency === 'CRITICAL' && <AlertTriangle className="w-3 h-3" />}
+                        {req.urgency}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-2.5">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge(req.status)}`}>
+                        {req.status}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-2.5">
+                      {req.status === 'PENDING' || req.status === 'APPROVED' ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDecision(req.id, 'fulfill')}
+                            title="Fulfill via FEFO"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Fulfill</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDecision(req.id, 'reject')}
+                            title="Reject Request"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-semibold cursor-pointer"
+                          >
+                            <XCircle className="w-3 h-3" />
+                            <span>Reject</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-ink-400">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {requests.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-6 text-center text-ink-500">
+                      No blood requisitions found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 };

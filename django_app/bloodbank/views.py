@@ -104,7 +104,7 @@ def donate_blood_view(request):
         days_since = (date.today() - last_donation.donation_date).days
         if days_since < 56:
             messages.warning(request, f"Clinical Deferral: 56-day cooldown interval required between blood donations. You can donate again in {56 - days_since} day(s).")
-            return redirect('donor_dashboard')
+            return redirect('donor_dashboard' if user.role == 'DONOR' else 'dashboard')
 
     if request.method == 'POST':
         form = DonationBookingForm(request.POST)
@@ -115,7 +115,7 @@ def donate_blood_view(request):
             donation.certificate_number = f"HEMO-PUNE-{date.today().year}-{uuid.uuid4().hex[:6].upper()}"
             donation.save()
             messages.success(request, f"Donation appointment scheduled! Certificate #{donation.certificate_number} will be activated upon clinical verification.")
-            return redirect('donor_dashboard')
+            return redirect('donor_dashboard' if user.role == 'DONOR' else 'dashboard')
     else:
         initial = {
             'blood_group': user.blood_group or 'O_POS',

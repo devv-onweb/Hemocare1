@@ -32,8 +32,9 @@ urlpatterns = [
     # Consultations & Meetings
     path('patient/meetings', views.patient_meetings, name='api_patient_meetings'),
 
-    # Blood Donation Camps
+    # Blood Donation Camps & User Donation Registration
     path('patient/camps', views.patient_camps_list, name='api_patient_camps'),
+    path('patient/donations', views.patient_donations_api, name='api_patient_donations'),
 
     # Health Notifications
     path('patient/notifications', views.patient_notifications_list, name='api_patient_notifications'),

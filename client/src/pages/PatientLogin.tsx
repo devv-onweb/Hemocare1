@@ -135,7 +135,6 @@ export const PatientLogin: React.FC = () => {
               <div className="flex flex-wrap gap-1.5">
                 {[
                   { label: 'Patient', u: 'user@hemocare.org', p: 'UserPassword123!' },
-                  { label: 'Donor', u: 'rahul_donor', p: 'donor123' },
                   { label: 'Doctor', u: 'dr_sharma', p: 'doctor123' },
                   { label: 'Admin', u: 'admin', p: 'admin123' },
                 ].map((preset) => (

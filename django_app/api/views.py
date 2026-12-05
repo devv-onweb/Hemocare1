@@ -1,6 +1,7 @@
 import json
 import random
 import hashlib
+import uuid
 from datetime import datetime, date
 from django.conf import settings
 from django.core import signing
@@ -14,7 +15,7 @@ from django.db.models import Q
 
 from accounts.models import UserProfile
 from pharmacy.models import Medicine as PharmacyMedicine, MedicineCategory
-from bloodbank.models import BloodInventory, BloodCamp, BloodRequest, BloodUnit
+from bloodbank.models import BloodInventory, BloodCamp, BloodRequest, BloodUnit, Donation
 from chatbot.models import ChatSession, ChatMessage
 
 from .models import (
@@ -1132,3 +1133,121 @@ def blood_request_reject_api(request, req_id):
     req_obj.status = 'REJECTED'
     req_obj.save()
     return JsonResponse({'success': True, 'message': 'Requisition rejected.'})
+
+
+# =====================================================================
+# 12. BLOOD DONATION REGISTRATION (UNIFIED FOR ANY LOGGED-IN USER)
+# =====================================================================
+@csrf_exempt
+@jwt_required
+def patient_donations_api(request):
+    user = request.user
+    last_completed = Donation.objects.filter(donor=user, status='COMPLETED').order_by('-donation_date').first()
+    days_remaining = 0
+    eligible = True
+    if last_completed:
+        days_since = (date.today() - last_completed.donation_date).days
+        if days_since < 56:
+            eligible = False
+            days_remaining = 56 - days_since
+
+    if request.method == 'GET':
+        qs = Donation.objects.filter(donor=user).select_related('camp').order_by('-donation_date', '-created_at')
+        donations_list = [
+            {
+                'id': str(d.id),
+                'blood_group': d.blood_group,
+                'units_donated': d.units_donated,
+                'donation_date': d.donation_date.isoformat(),
+                'camp_id': str(d.camp_id) if d.camp_id else None,
+                'camp_name': d.camp.name if d.camp else 'Central Blood Bank Walk-In',
+                'status': d.status,
+                'certificate_number': d.certificate_number,
+                'created_at': d.created_at.isoformat(),
+            }
+            for d in qs
+        ]
+        return JsonResponse({
+            'success': True,
+            'eligible': eligible,
+            'daysRemaining': days_remaining,
+            'lastDonationDate': last_completed.donation_date.isoformat() if last_completed else None,
+            'donations': donations_list,
+        })
+
+    elif request.method == 'POST':
+        if not eligible:
+            return JsonResponse({
+                'success': False,
+                'message': f'56-day cooldown active. You can donate again in {days_remaining} day(s).',
+            }, status=400)
+
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        blood_group = (body.get('blood_group') or body.get('bloodGroup') or user.blood_group or 'O_POS').strip()
+        raw_date = body.get('donation_date') or body.get('donationDate')
+        try:
+            donation_date = datetime.strptime(str(raw_date)[:10], '%Y-%m-%d').date() if raw_date else date.today()
+        except Exception:
+            donation_date = date.today()
+
+        try:
+            units_donated = max(1, min(2, int(body.get('units_donated', 1))))
+        except Exception:
+            units_donated = 1
+
+        camp = None
+        camp_id = body.get('camp_id') or body.get('campId')
+        if camp_id:
+            camp = BloodCamp.objects.filter(id=camp_id).first()
+            if camp:
+                camp.registered_donors.add(user)
+
+        hb_val = None
+        if body.get('hemoglobin_level') not in (None, ''):
+            try:
+                hb_val = float(body.get('hemoglobin_level'))
+            except Exception:
+                hb_val = None
+
+        cert_no = f"HEMO-PUNE-{date.today().year}-{uuid.uuid4().hex[:6].upper()}"
+        donation = Donation.objects.create(
+            donor=user,
+            blood_group=blood_group,
+            units_donated=units_donated,
+            donation_date=donation_date,
+            camp=camp,
+            hemoglobin_level=hb_val,
+            status='PENDING',
+            certificate_number=cert_no,
+        )
+
+        Notification.objects.create(
+            patient=user,
+            type='camp_alert',
+            title='Blood Donation Registration Confirmed',
+            message=(
+                f'Your blood donation registration ({cert_no}) for {donation_date.strftime("%d %b %Y")} '
+                f'at {camp.name if camp else "Central Blood Bank"} is scheduled.'
+            ),
+        )
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Registered for blood donation! Reference #{cert_no}.',
+            'donation': {
+                'id': str(donation.id),
+                'blood_group': donation.blood_group,
+                'units_donated': donation.units_donated,
+                'donation_date': donation.donation_date.isoformat(),
+                'camp_id': str(camp.id) if camp else None,
+                'camp_name': camp.name if camp else 'Central Blood Bank Walk-In',
+                'status': donation.status,
+                'certificate_number': donation.certificate_number,
+            },
+        }, status=201)
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)

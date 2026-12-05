@@ -15,7 +15,7 @@ import {
   Droplet,
 } from 'lucide-react';
 
-type StaffLoginTab = 'HOSPITAL' | 'ADMIN' | 'DONOR';
+type StaffLoginTab = 'HOSPITAL' | 'ADMIN';
 
 const TAB_DEMO_CREDENTIALS: Record<
   StaffLoginTab,
@@ -46,15 +46,6 @@ const TAB_DEMO_CREDENTIALS: Record<
     pass: 'AdminPassword123!',
     roleLabel: 'Administrator',
     features: ['Inventory Catalog', 'Specialist Directory', 'Camps Management', 'Telemetry Feed'],
-  },
-  DONOR: {
-    title: 'Voluntary Donor Portal',
-    badge: 'Blood Donor',
-    description: 'Track donation camps, verify blood group eligibility, and participate in community drives.',
-    email: 'donor.aarav@example.com',
-    pass: 'DonorPassword123!',
-    roleLabel: 'Voluntary Donor',
-    features: ['Donation Camps', 'Eligibility Verification', 'Health Milestones', 'Emergency Alerts'],
   },
 };
 
@@ -160,12 +151,11 @@ export const StaffLogin: React.FC = () => {
             </div>
 
             {/* Tab Selector */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-mist-100 border border-sky-100">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-mist-100 border border-sky-100">
               {(
                 [
                   { id: 'HOSPITAL', label: 'Hospital' },
                   { id: 'ADMIN', label: 'Admin' },
-                  { id: 'DONOR', label: 'Donor' },
                 ] as const
               ).map((tab) => (
                 <button

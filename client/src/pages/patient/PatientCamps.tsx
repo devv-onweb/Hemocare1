@@ -9,15 +9,19 @@ import {
   Users,
   CheckCircle2,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.js';
 import { Camp } from '../../types/index.js';
 
 export const PatientCamps: React.FC = () => {
+  const { user } = useAuth();
   const [camps, setCamps] = useState<Camp[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCity, setSelectedCity] = useState<string>('ALL');
-  const [registeredCampId, setRegisteredCampId] = useState<string | null>(null);
+  const [registeredCampMsg, setRegisteredCampMsg] = useState<string | null>(null);
+  const [registeringCampId, setRegisteringCampId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchCamps();
@@ -48,9 +52,24 @@ export const PatientCamps: React.FC = () => {
     return matchesSearch && matchesCity;
   });
 
-  const handleRegisterCamp = (campId: string) => {
-    setRegisteredCampId(campId);
-    setTimeout(() => setRegisteredCampId(null), 4000);
+  const handleRegisterCamp = async (camp: Camp) => {
+    try {
+      setRegisteringCampId(camp.id);
+      const res = await axiosClient.post<{ success: boolean; message: string }>('/patient/donations', {
+        blood_group: user?.blood_group || user?.profile?.blood_group || 'O_POS',
+        donation_date: camp.date?.slice(0, 10),
+        camp_id: camp.id,
+      });
+      if (res.data?.success) {
+        setRegisteredCampMsg(res.data.message || `Registered to donate at ${camp.name}!`);
+        toast.success(res.data.message || 'Registered for blood donation camp!');
+      }
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Could not register for this camp.';
+      toast.error(msg);
+    } finally {
+      setRegisteringCampId(null);
+    }
   };
 
   return (
@@ -75,10 +94,10 @@ export const PatientCamps: React.FC = () => {
         </div>
       </div>
 
-      {registeredCampId && (
-        <div className="p-4 rounded-2xl bg-mint-100/80 border border-mint-300 text-river-800 text-xs flex items-center gap-2 font-medium">
+      {registeredCampMsg && (
+        <div role="status" aria-live="polite" className="p-4 rounded-2xl bg-mint-100/80 border border-mint-300 text-river-800 text-xs flex items-center gap-2 font-medium">
           <CheckCircle2 className="w-4 h-4 text-river-600 flex-shrink-0" />
-          <span>You have registered interest for this donation camp. You will receive an SMS reminder.</span>
+          <span>{registeredCampMsg}</span>
         </div>
       )}
 
@@ -177,11 +196,13 @@ export const PatientCamps: React.FC = () => {
 
               <div className="pt-2">
                 <button
-                  onClick={() => handleRegisterCamp(camp.id)}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-btn bg-sky-500 hover:bg-sky-600 text-white font-medium text-xs shadow-soft hover-lift transition-calm"
+                  type="button"
+                  disabled={registeringCampId === camp.id}
+                  onClick={() => handleRegisterCamp(camp)}
+                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-btn bg-sky-500 hover:bg-sky-600 text-white font-medium text-xs shadow-soft hover-lift transition-calm cursor-pointer disabled:opacity-60"
                 >
                   <Users className="w-3.5 h-3.5" />
-                  <span>Register Interest</span>
+                  <span>{registeringCampId === camp.id ? 'Registering...' : 'Register to Donate'}</span>
                 </button>
               </div>
             </div>
