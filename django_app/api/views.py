@@ -35,6 +35,7 @@ from .jwt_auth import (
     get_user_from_request,
 )
 from .report_analyzer import ReportAnalyzerService
+from .sms_service import send_user_sms, send_sms, normalize_phone_number
 
 User = get_user_model()
 
@@ -312,6 +313,10 @@ def auth_forgot_password(request):
         return JsonResponse({'success': False, 'message': 'No account found with that email or username.'}, status=404)
 
     token = _make_reset_token(user)
+    sms_sent, _ = send_user_sms(
+        user,
+        f'Hemocare Password Reset Token (valid 15 min): {token}',
+    )
     email_sent = False
     if getattr(settings, 'EMAIL_HOST', None) and user.email:
         try:
@@ -341,7 +346,8 @@ def auth_forgot_password(request):
             else f'One-time 15-minute reset token generated for {masked}.'
         ),
         'maskedAccount': masked,
-        'deliveryMode': 'email' if email_sent else 'preview',
+        'deliveryMode': 'email' if email_sent else ('sms' if sms_sent else 'preview'),
+        'smsSent': sms_sent,
     }
     if not email_sent:
         response_data['resetToken'] = token
@@ -536,6 +542,10 @@ def patient_place_order(request):
         type='order_status',
         title=f'Medicine Order Placed (ID: #{order.id})',
         message=f'Your order for {len(items)} item(s) totaling ₹{final_amount:.2f} has been verified and placed. Scheduled for cold-chain dispatch.',
+    )
+    send_user_sms(
+        request.user,
+        f'Hemocare Pharmacy: Order #{order.id} placed (Rs.{final_amount:.2f}). Scheduled for cold-chain dispatch.',
     )
 
     return JsonResponse({
@@ -758,6 +768,10 @@ def patient_meetings(request):
             type='meeting_reminder',
             title=f'Consultation Scheduled with {doctor.name}',
             message=f'Your {mode} consultation is scheduled for {scheduled_at.strftime("%b %d, %Y at %I:%M %p")}. You can join directly from your meetings tab.',
+        )
+        send_user_sms(
+            request.user,
+            f'Hemocare: Consultation booked with {doctor.name} ({mode}) on {scheduled_at.strftime("%d %b %Y, %I:%M %p")}.',
         )
 
         return JsonResponse({
@@ -1283,6 +1297,10 @@ def patient_donations_api(request):
                 f'at {camp.name if camp else "Central Blood Bank"} is scheduled.'
             ),
         )
+        send_user_sms(
+            user,
+            f'Hemocare: Blood donation #{cert_no} scheduled for {donation_date.strftime("%d %b %Y")} at {camp.name if camp else "Central Blood Bank"}.',
+        )
 
         return JsonResponse({
             'success': True,
@@ -1445,6 +1463,10 @@ def doctor_appointment_status_api(request, meeting_id):
         title=f'Appointment {new_status.title()} by {doc.name}',
         message=f'{doc.name} has {status_label} your {meeting.mode} consultation scheduled for {meeting.scheduled_at.strftime("%b %d, %Y at %I:%M %p")}.',
     )
+    send_user_sms(
+        meeting.patient,
+        f'Hemocare: {doc.name} {status_label} your {meeting.mode} consultation for {meeting.scheduled_at.strftime("%d %b %Y, %I:%M %p")}.',
+    )
 
     return JsonResponse({
         'success': True,
@@ -1556,6 +1578,7 @@ def doctor_patient_chat_api(request, patient_id):
             title=f'New Message from {doc.name}',
             message=text[:140],
         )
+        send_user_sms(patient, f'Hemocare message from {doc.name}: {text[:110]}')
 
         return JsonResponse({
             'success': True,
@@ -1563,3 +1586,23 @@ def doctor_patient_chat_api(request, patient_id):
         }, status=201)
 
     return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+@jwt_required
+def auth_test_sms(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        body = {}
+
+    phone_input = (body.get('phone') or request.user.phone or '').strip()
+    if not normalize_phone_number(phone_input):
+        return JsonResponse({'success': False, 'message': 'Please enter a valid phone number (e.g. +919822055443).'}, status=400)
+
+    ok, detail = send_sms(phone_input, f'Hemocare SMS test: notifications are active for {request.user.get_full_name() or request.user.username}.')
+    if ok:
+        return JsonResponse({'success': True, 'message': f'SMS sent to {normalize_phone_number(phone_input)} via TextBee!'})
+    return JsonResponse({'success': False, 'message': f'Could not send SMS: {detail}'}, status=400)
