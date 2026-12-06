@@ -80,7 +80,8 @@ export const BloodBankPortal: React.FC = () => {
   const [patientName, setPatientName] = useState(user?.name || '');
   const [bloodGroup, setBloodGroup] = useState('O_POS');
   const [unitsRequested, setUnitsRequested] = useState('1');
-  const [hospitalName, setHospitalName] = useState('Sahyadri Hospital, Deccan, Pune');
+  const [hospitalName, setHospitalName] = useState('AIIMS New Delhi');
+  const [hospitalCatalog, setHospitalCatalog] = useState<string[]>([]);
   const [urgency, setUrgency] = useState('URGENT');
 
   // Blood Donation Registration Form State
@@ -110,7 +111,7 @@ export const BloodBankPortal: React.FC = () => {
   const fetchBloodBankData = async () => {
     try {
       setLoading(true);
-      const [invRes, campsRes, donRes] = await Promise.allSettled([
+      const [invRes, campsRes, donRes, hospRes] = await Promise.allSettled([
         axiosClient.get<{ success: boolean; data: { inventory: InventoryItem[] } }>('/inventory'),
         axiosClient.get<{ success: boolean; camps: Camp[] }>('/patient/camps'),
         axiosClient.get<{
@@ -119,6 +120,7 @@ export const BloodBankPortal: React.FC = () => {
           daysRemaining: number;
           donations: DonationItem[];
         }>('/patient/donations'),
+        axiosClient.get<{ success: boolean; hospitals: string[] }>('/hospitals'),
       ]);
 
       if (invRes.status === 'fulfilled' && invRes.value.data?.success) {
@@ -126,6 +128,9 @@ export const BloodBankPortal: React.FC = () => {
       }
       if (campsRes.status === 'fulfilled' && campsRes.value.data?.success) {
         setCamps(campsRes.value.data.camps || []);
+      }
+      if (hospRes.status === 'fulfilled' && hospRes.value.data?.success) {
+        setHospitalCatalog(hospRes.value.data.hospitals || []);
       }
       if (donRes.status === 'fulfilled' && donRes.value.data?.success) {
         const fetchedDonations = donRes.value.data.donations || [];
@@ -601,17 +606,24 @@ export const BloodBankPortal: React.FC = () => {
 
             <div>
               <label htmlFor="req-hospital" className="block text-xs font-medium text-ink-700 mb-1">
-                Hospital & City
+                Requested Hospital & City
               </label>
               <input
                 id="req-hospital"
                 name="hospital_name"
                 type="text"
+                list="registered-hospitals-list"
                 required
                 value={hospitalName}
                 onChange={(e) => setHospitalName(e.target.value)}
+                placeholder="Select or type hospital (e.g. AIIMS New Delhi)"
                 className="w-full px-3 py-2 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
               />
+              <datalist id="registered-hospitals-list">
+                {hospitalCatalog.map((h) => (
+                  <option key={h} value={h} />
+                ))}
+              </datalist>
             </div>
 
             <fieldset className="space-y-1.5">

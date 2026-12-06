@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.js';
 import {
   Lock,
@@ -62,7 +62,7 @@ import toast from 'react-hot-toast';
 import Logo from '../components/Logo.js';
 
 export const StaffLogin: React.FC = () => {
-  const { login } = useAuth();
+  const { login, user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -71,6 +71,16 @@ export const StaffLogin: React.FC = () => {
   const [password, setPassword] = useState('HospitalPassword123!');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (isAuthenticated && user) {
+    const dest =
+      user.role === 'DOCTOR'
+        ? '/doctor/dashboard'
+        : user.role === 'HOSPITAL' || user.role === 'ADMIN'
+        ? '/hospital/dashboard'
+        : '/patient/dashboard';
+    return <Navigate to={dest} replace />;
+  }
 
   const handleTabChange = (tab: StaffLoginTab) => {
     setActiveTab(tab);
@@ -88,7 +98,12 @@ export const StaffLogin: React.FC = () => {
       const loggedInUser = await login(email, password);
       toast.success('Welcome back!', { id: 'staff-login-success' });
       const from = (location.state as any)?.from?.pathname;
-      const defaultPath = loggedInUser?.role === 'DOCTOR' ? '/doctor/dashboard' : '/patient/dashboard';
+      const defaultPath =
+        loggedInUser?.role === 'DOCTOR'
+          ? '/doctor/dashboard'
+          : loggedInUser?.role === 'HOSPITAL' || loggedInUser?.role === 'ADMIN'
+          ? '/hospital/dashboard'
+          : '/patient/dashboard';
       navigate(from || defaultPath, { replace: true });
     } catch (err: any) {
       const msg = err.message || 'Authentication failed. Please verify your credentials.';

@@ -27,7 +27,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles, ch
   }
 
   if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
-    const target = user.role === 'DOCTOR' ? '/doctor/dashboard' : '/patient/dashboard';
+    const target =
+      user.role === 'DOCTOR'
+        ? '/doctor/dashboard'
+        : user.role === 'HOSPITAL' || user.role === 'ADMIN'
+        ? '/hospital/dashboard'
+        : '/patient/dashboard';
     return <Navigate to={target} replace />;
   }
 

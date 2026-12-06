@@ -60,6 +60,7 @@ class UserProfile(models.Model):
     )
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+    hospital_name = models.CharField(max_length=200, blank=True, default='')
     dob = models.DateField(blank=True, null=True)
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES, blank=True, null=True)
     weight_kg = models.FloatField(blank=True, null=True, help_text="Weight in Kilograms")

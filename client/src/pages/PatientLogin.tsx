@@ -31,7 +31,13 @@ export const PatientLogin: React.FC = () => {
 
   // If already authenticated, redirect to role dashboard
   if (isAuthenticated && user) {
-    return <Navigate to={user.role === 'DOCTOR' ? '/doctor/dashboard' : '/patient/dashboard'} replace />;
+    const dest =
+      user.role === 'DOCTOR'
+        ? '/doctor/dashboard'
+        : user.role === 'HOSPITAL' || user.role === 'ADMIN'
+        ? '/hospital/dashboard'
+        : '/patient/dashboard';
+    return <Navigate to={dest} replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -43,7 +49,12 @@ export const PatientLogin: React.FC = () => {
       const loggedInUser = await login(email, password);
       toast.success('Welcome back!', { id: 'login-success' });
       const from = (location.state as any)?.from?.pathname;
-      const defaultPath = loggedInUser?.role === 'DOCTOR' ? '/doctor/dashboard' : '/patient/dashboard';
+      const defaultPath =
+        loggedInUser?.role === 'DOCTOR'
+          ? '/doctor/dashboard'
+          : loggedInUser?.role === 'HOSPITAL' || loggedInUser?.role === 'ADMIN'
+          ? '/hospital/dashboard'
+          : '/patient/dashboard';
       navigate(from || defaultPath, { replace: true });
     } catch (err: any) {
       const msg = err.message || 'Authentication failed. Please check your email and password.';
@@ -136,8 +147,7 @@ export const PatientLogin: React.FC = () => {
               <div className="flex flex-wrap gap-1.5">
                 {[
                   { label: 'Patient', u: 'user@hemocare.org', p: 'UserPassword123!' },
-                  { label: 'Doctor', u: 'dr_sharma', p: 'doctor123' },
-                  { label: 'Admin', u: 'admin', p: 'admin123' },
+                  { label: 'Doctor', u: 'dr.sharma@hemocare.org', p: 'doctor123' },
                 ].map((preset) => (
                   <button
                     key={preset.label}

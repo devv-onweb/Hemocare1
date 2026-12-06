@@ -40,6 +40,48 @@ from . import ml_engine
 
 User = get_user_model()
 
+def _resolve_hospital_name(user):
+    if not user:
+        return ''
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    if profile.hospital_name and profile.hospital_name.strip():
+        return profile.hospital_name.strip()
+    combined = f"{user.email or ''} {user.get_full_name() or ''}".lower()
+    if 'aiims' in combined:
+        profile.hospital_name = 'AIIMS New Delhi'
+        profile.save(update_fields=['hospital_name'])
+        return profile.hospital_name
+    if user.role == 'HOSPITAL':
+        fallback = user.get_full_name() or user.username or 'Partner Hospital'
+        profile.hospital_name = fallback
+        profile.save(update_fields=['hospital_name'])
+        return profile.hospital_name
+    return ''
+
+
+def _hospital_tokens(name):
+    import re
+    stop = {
+        'hospital', 'hospitals', 'medical', 'center', 'centre', 'clinic',
+        'institute', 'research', 'super', 'specialty', 'speciality',
+        'emergency', 'coordinator', 'blood', 'bank', 'new', 'city',
+        'the', 'and', 'of', 'for', 'in',
+    }
+    return {t for t in re.findall(r'[a-z0-9]+', (name or '').lower()) if len(t) > 1 and t not in stop}
+
+
+def _hospital_matches(user_hospital, target_hospital):
+    if not user_hospital or not target_hospital:
+        return False
+    u = user_hospital.strip().lower()
+    t = target_hospital.strip().lower()
+    if u == t or u in t or t in u:
+        return True
+    ut = _hospital_tokens(u)
+    tt = _hospital_tokens(t)
+    return bool(ut and tt and (ut & tt))
+
+
 def format_user_profile(user):
     profile, _ = UserProfile.objects.get_or_create(user=user)
     pref_link = UserPreferredDoctor.objects.filter(user=user).select_related('doctor').first()
@@ -53,6 +95,8 @@ def format_user_profile(user):
         'user_id': str(user.id),
         'fullName': user.get_full_name() or user.username,
         'full_name': user.get_full_name() or user.username,
+        'hospitalName': _resolve_hospital_name(user),
+        'hospital_name': _resolve_hospital_name(user),
         'dob': profile.dob.strftime('%Y-%m-%d') if profile.dob else None,
         'gender': profile.gender or 'MALE',
         'weightKg': profile.weight_kg or 70.0,
@@ -1186,6 +1230,7 @@ def blood_requests_api(request):
                 'blood_group': r.blood_group,
                 'units_requested': r.units_requested,
                 'hospital_name': r.hospital_name,
+                'hospital_city': r.hospital_city,
                 'urgency': r.urgency,
                 'status': r.status,
                 'created_at': r.created_at.isoformat(),
@@ -1206,7 +1251,8 @@ def blood_requests_api(request):
         requester = user or User.objects.filter(role='ADMIN').first() or User.objects.first()
         blood_group = body.get('blood_group') or 'O_POS'
         units = int(body.get('units_requested', 1))
-        hospital_name = body.get('hospital_name', 'Emergency Trauma Bay')
+        hospital_name = (body.get('hospital_name') or 'AIIMS New Delhi').strip()
+        hospital_city = (body.get('hospital_city') or (user.city if user and user.city else 'Pune')).strip()
         urgency = body.get('urgency', 'URGENT')
 
         req_obj = BloodRequest.objects.create(
@@ -1215,8 +1261,9 @@ def blood_requests_api(request):
             blood_group=blood_group,
             units_requested=units,
             hospital_name=hospital_name,
+            hospital_city=hospital_city,
             urgency=urgency,
-            clinical_reason='Emergency Blood Requisition',
+            clinical_reason=body.get('clinical_reason', 'Emergency Blood Requisition'),
             status='PENDING',
         )
 
@@ -1227,6 +1274,7 @@ def blood_requests_api(request):
                     'id': str(req_obj.id),
                     'blood_group': req_obj.blood_group,
                     'units_requested': req_obj.units_requested,
+                    'hospital_name': req_obj.hospital_name,
                     'status': req_obj.status,
                 },
             },
@@ -1243,6 +1291,15 @@ def blood_request_fulfill_api(request, req_id):
     req_obj = BloodRequest.objects.filter(id=req_id).first()
     if not req_obj:
         return JsonResponse({'success': False, 'message': 'Requisition not found.'}, status=404)
+
+    caller = get_user_from_request(request)
+    if caller and caller.role == 'HOSPITAL' and not caller.is_superuser:
+        my_hosp = _resolve_hospital_name(caller)
+        if not _hospital_matches(my_hosp, req_obj.hospital_name):
+            return JsonResponse({
+                'success': False,
+                'message': f"Access denied: this request targets '{req_obj.hospital_name}', not '{my_hosp}'.",
+            }, status=403)
 
     # FEFO stock deduction
     inv = BloodInventory.objects.filter(blood_group=req_obj.blood_group).first()
@@ -1273,6 +1330,15 @@ def blood_request_reject_api(request, req_id):
     req_obj = BloodRequest.objects.filter(id=req_id).first()
     if not req_obj:
         return JsonResponse({'success': False, 'message': 'Requisition not found.'}, status=404)
+
+    caller = get_user_from_request(request)
+    if caller and caller.role == 'HOSPITAL' and not caller.is_superuser:
+        my_hosp = _resolve_hospital_name(caller)
+        if not _hospital_matches(my_hosp, req_obj.hospital_name):
+            return JsonResponse({
+                'success': False,
+                'message': f"Access denied: this request targets '{req_obj.hospital_name}', not '{my_hosp}'.",
+            }, status=403)
 
     req_obj.status = 'REJECTED'
     req_obj.save()
@@ -1697,3 +1763,450 @@ def auth_test_email(request):
     if ok:
         return JsonResponse({'success': True, 'message': detail})
     return JsonResponse({'success': False, 'message': f'Could not send email: {detail}'}, status=400)
+
+
+# =====================================================================
+# 14. DEDICATED HOSPITAL & ADMIN PORTAL APIS
+# =====================================================================
+def _require_hospital_or_admin(user):
+    return user.role in ('HOSPITAL', 'ADMIN') or user.is_superuser or user.is_staff
+
+
+def _is_admin_user(user):
+    return user.role == 'ADMIN' or user.is_superuser or user.is_staff
+
+
+def _serialize_hospital_request(r, viewer_user):
+    my_hosp = _resolve_hospital_name(viewer_user)
+    can_manage = _is_admin_user(viewer_user) or _hospital_matches(my_hosp, r.hospital_name)
+    return {
+        'id': str(r.id),
+        'requester_id': str(r.requester_id),
+        'requester': {
+            'name': r.requester.get_full_name() or r.requester.username,
+            'email': r.requester.email,
+        },
+        'patient_name': r.patient_name,
+        'blood_group': r.blood_group,
+        'units_requested': r.units_requested,
+        'hospital_name': r.hospital_name,
+        'hospital_city': r.hospital_city,
+        'urgency': r.urgency,
+        'clinical_reason': r.clinical_reason,
+        'status': r.status,
+        'can_manage': can_manage,
+        'created_at': r.created_at.isoformat(),
+        'fulfilled_at': r.fulfilled_at.isoformat() if r.fulfilled_at else None,
+    }
+
+
+def hospitals_catalog_api(request):
+    """Public list of registered hospitals for blood request target selection."""
+    names = set()
+    for p in UserProfile.objects.select_related('user').filter(user__role='HOSPITAL'):
+        h = _resolve_hospital_name(p.user)
+        if h:
+            names.add(h)
+    for doc_hosp in DoctorEntity.objects.values_list('hospital_name', flat=True).distinct():
+        if doc_hosp and doc_hosp.strip():
+            names.add(doc_hosp.strip())
+    return JsonResponse({
+        'success': True,
+        'hospitals': sorted(names),
+    })
+
+
+@csrf_exempt
+@jwt_required
+def hospital_profile_api(request):
+    if not _require_hospital_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Hospital or Admin access required.'}, status=403)
+
+    user = request.user
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    hospital_name = _resolve_hospital_name(user)
+
+    if request.method == 'GET':
+        return JsonResponse({
+            'success': True,
+            'hospital': {
+                'id': str(user.id),
+                'name': user.get_full_name() or user.username,
+                'email': user.email,
+                'phone': user.phone or '+91-11-26588500',
+                'role': user.role,
+                'hospital_name': hospital_name or 'Hemocare Central Hospital',
+                'city': user.city or 'Pune',
+                'address': profile.address or '',
+            },
+        })
+
+    if request.method in ('PUT', 'PATCH'):
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        if 'hospital_name' in body and str(body['hospital_name']).strip():
+            profile.hospital_name = str(body['hospital_name']).strip()
+        if 'address' in body:
+            profile.address = str(body['address']).strip()
+        profile.save()
+
+        if 'city' in body and str(body['city']).strip():
+            user.city = str(body['city']).strip()
+        if 'phone' in body:
+            user.phone = str(body['phone']).strip()
+        if 'name' in body and str(body['name']).strip():
+            parts = str(body['name']).strip().split(' ', 1)
+            user.first_name = parts[0]
+            user.last_name = parts[1] if len(parts) > 1 else ''
+        user.save()
+
+        return JsonResponse({
+            'success': True,
+            'message': 'Hospital profile updated.',
+            'hospital': {
+                'id': str(user.id),
+                'name': user.get_full_name() or user.username,
+                'email': user.email,
+                'phone': user.phone or '',
+                'role': user.role,
+                'hospital_name': _resolve_hospital_name(user) or 'Hemocare Central Hospital',
+                'city': user.city or 'Pune',
+                'address': profile.address or '',
+            },
+        })
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+@jwt_required
+def hospital_overview_api(request):
+    if not _require_hospital_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Hospital or Admin access required.'}, status=403)
+
+    _sync_doctor_users()
+    user = request.user
+    is_admin = _is_admin_user(user)
+    my_hospital = _resolve_hospital_name(user) or 'Hemocare Central Network'
+
+    all_reqs = BloodRequest.objects.select_related('requester').order_by('-created_at')
+    if is_admin:
+        scoped_reqs = list(all_reqs)
+        scoped_docs = list(DoctorEntity.objects.all())
+    else:
+        scoped_reqs = [r for r in all_reqs if _hospital_matches(my_hospital, r.hospital_name)]
+        scoped_docs = [d for d in DoctorEntity.objects.all() if _hospital_matches(my_hospital, d.hospital_name)]
+
+    invs = BloodInventory.objects.all()
+    inventory = [
+        {
+            'blood_group': i.blood_group,
+            'units_available': i.units_available,
+            'status': i.get_status(),
+        }
+        for i in invs
+    ]
+
+    summary = {
+        'total': len(scoped_reqs),
+        'pending': sum(1 for r in scoped_reqs if r.status == 'PENDING'),
+        'approved': sum(1 for r in scoped_reqs if r.status == 'APPROVED'),
+        'fulfilled': sum(1 for r in scoped_reqs if r.status == 'FULFILLED'),
+        'rejected': sum(1 for r in scoped_reqs if r.status == 'REJECTED'),
+    }
+
+    return JsonResponse({
+        'success': True,
+        'hospital_name': my_hospital,
+        'role': user.role,
+        'is_admin': is_admin,
+        'requests_summary': summary,
+        'doctors_summary': {
+            'total': len(scoped_docs),
+            'available': sum(1 for d in scoped_docs if d.is_available),
+        },
+        'total_blood_units': sum(i['units_available'] for i in inventory),
+        'inventory': inventory,
+        'recent_requests': [_serialize_hospital_request(r, user) for r in scoped_reqs[:20]],
+    })
+
+
+@jwt_required
+def hospital_requests_api(request):
+    if not _require_hospital_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Hospital or Admin access required.'}, status=403)
+
+    user = request.user
+    is_admin = _is_admin_user(user)
+    my_hospital = _resolve_hospital_name(user)
+    scope = request.GET.get('scope') or ('all' if is_admin else 'hospital')
+    status_filter = (request.GET.get('status') or '').upper().strip()
+    hospital_filter = (request.GET.get('hospital') or '').strip()
+
+    qs = BloodRequest.objects.select_related('requester').order_by('-created_at')
+    if status_filter and status_filter != 'ALL':
+        qs = qs.filter(status=status_filter)
+
+    items = list(qs)
+    if scope != 'all' and not is_admin:
+        items = [r for r in items if _hospital_matches(my_hospital, r.hospital_name)]
+    elif hospital_filter:
+        items = [r for r in items if _hospital_matches(hospital_filter, r.hospital_name)]
+
+    return JsonResponse({
+        'success': True,
+        'hospital_name': my_hospital,
+        'is_admin': is_admin,
+        'requests': [_serialize_hospital_request(r, user) for r in items],
+    })
+
+
+@csrf_exempt
+@jwt_required
+def hospital_request_action_api(request, req_id, action):
+    if request.method not in ('POST', 'PUT', 'PATCH'):
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    if not _require_hospital_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Hospital or Admin access required.'}, status=403)
+
+    req_obj = BloodRequest.objects.select_related('requester').filter(id=req_id).first()
+    if not req_obj:
+        return JsonResponse({'success': False, 'message': 'Blood requisition not found.'}, status=404)
+
+    my_hospital = _resolve_hospital_name(request.user)
+    if not _is_admin_user(request.user) and not _hospital_matches(my_hospital, req_obj.hospital_name):
+        return JsonResponse({
+            'success': False,
+            'message': f"Access denied: this request is assigned to '{req_obj.hospital_name}', not '{my_hospital}'.",
+        }, status=403)
+
+    if action == 'accept':
+        if req_obj.status not in ('PENDING',):
+            return JsonResponse({'success': False, 'message': f'Cannot accept request with status {req_obj.status}.'}, status=400)
+        req_obj.status = 'APPROVED'
+        req_obj.save()
+        Notification.objects.create(
+            patient=req_obj.requester,
+            type='order_status',
+            title=f'Blood Request Accepted by {req_obj.hospital_name}',
+            message=f'Your request for {req_obj.units_requested} unit(s) of {req_obj.blood_group} ({req_obj.patient_name}) has been accepted by {req_obj.hospital_name}.',
+        )
+        send_user_email(
+            req_obj.requester,
+            f'Hemocare: Blood Request Accepted ({req_obj.hospital_name})',
+            f'Hello {req_obj.requester.get_full_name() or req_obj.requester.username},\n\nYour blood request for {req_obj.patient_name} ({req_obj.units_requested} unit(s) of {req_obj.blood_group}) has been ACCEPTED by {req_obj.hospital_name}.',
+        )
+        return JsonResponse({
+            'success': True,
+            'message': f'Blood request accepted for {req_obj.hospital_name}.',
+            'request': _serialize_hospital_request(req_obj, request.user),
+        })
+
+    if action == 'fulfill':
+        if req_obj.status not in ('PENDING', 'APPROVED'):
+            return JsonResponse({'success': False, 'message': f'Cannot fulfill request with status {req_obj.status}.'}, status=400)
+        inv = BloodInventory.objects.filter(blood_group=req_obj.blood_group).first()
+        if inv:
+            if inv.units_available >= req_obj.units_requested:
+                inv.units_available -= req_obj.units_requested
+                inv.save()
+                available_units = BloodUnit.objects.filter(
+                    blood_group=req_obj.blood_group, status='AVAILABLE'
+                ).order_by('expiry_date')[:req_obj.units_requested]
+                for u in available_units:
+                    u.status = 'DISPATCHED'
+                    u.save()
+            else:
+                return JsonResponse({'success': False, 'message': 'Insufficient units in stock.'}, status=400)
+
+        req_obj.status = 'FULFILLED'
+        req_obj.fulfilled_at = datetime.utcnow()
+        req_obj.save()
+        Notification.objects.create(
+            patient=req_obj.requester,
+            type='order_status',
+            title=f'Blood Units Dispatched ({req_obj.hospital_name})',
+            message=f'{req_obj.units_requested} unit(s) of {req_obj.blood_group} dispatched via FEFO for {req_obj.patient_name}.',
+        )
+        send_user_email(
+            req_obj.requester,
+            f'Hemocare: Blood Request Fulfilled ({req_obj.hospital_name})',
+            f'Hello {req_obj.requester.get_full_name() or req_obj.requester.username},\n\nYour blood requisition for {req_obj.patient_name} ({req_obj.units_requested} unit(s) of {req_obj.blood_group}) has been FULFILLED via FEFO dispatch by {req_obj.hospital_name}.',
+        )
+        return JsonResponse({
+            'success': True,
+            'message': 'Requisition fulfilled via FEFO dispatch.',
+            'request': _serialize_hospital_request(req_obj, request.user),
+        })
+
+    if action == 'reject':
+        if req_obj.status not in ('PENDING', 'APPROVED'):
+            return JsonResponse({'success': False, 'message': f'Cannot reject request with status {req_obj.status}.'}, status=400)
+        req_obj.status = 'REJECTED'
+        req_obj.save()
+        Notification.objects.create(
+            patient=req_obj.requester,
+            type='order_status',
+            title=f'Blood Request Declined ({req_obj.hospital_name})',
+            message=f'Your blood request for {req_obj.patient_name} ({req_obj.blood_group}) was declined by {req_obj.hospital_name}.',
+        )
+        return JsonResponse({
+            'success': True,
+            'message': 'Requisition rejected.',
+            'request': _serialize_hospital_request(req_obj, request.user),
+        })
+
+    return JsonResponse({'success': False, 'message': 'Unsupported action.'}, status=400)
+
+
+@csrf_exempt
+@jwt_required
+def hospital_doctors_api(request):
+    if not _require_hospital_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Hospital or Admin access required.'}, status=403)
+
+    _sync_doctor_users()
+    user = request.user
+    is_admin = _is_admin_user(user)
+    my_hospital = _resolve_hospital_name(user) or 'Hemocare Central Hospital'
+
+    if request.method == 'GET':
+        hospital_filter = (request.GET.get('hospital') or '').strip()
+        docs = list(DoctorEntity.objects.all().order_by('-created_at'))
+        if not is_admin:
+            docs = [d for d in docs if _hospital_matches(my_hospital, d.hospital_name)]
+        elif hospital_filter:
+            docs = [d for d in docs if _hospital_matches(hospital_filter, d.hospital_name)]
+
+        return JsonResponse({
+            'success': True,
+            'hospital_name': my_hospital,
+            'is_admin': is_admin,
+            'doctors': [d.to_dict() for d in docs],
+        })
+
+    if request.method == 'POST':
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        name = (body.get('name') or '').strip()
+        specialty = (body.get('specialty') or '').strip()
+        if not name or not specialty:
+            return JsonResponse({'success': False, 'message': 'Doctor name and specialty are required.'}, status=400)
+
+        target_hospital = my_hospital if not is_admin else ((body.get('hospital_name') or '').strip() or my_hospital)
+        city = (body.get('city') or user.city or 'Pune').strip()
+        address = (body.get('address') or f"{target_hospital}, {city}").strip()
+        phone = (body.get('phone') or '').strip()
+        email = (body.get('email') or '').strip().lower()
+        qualification = (body.get('qualification') or 'MBBS, MD').strip()
+        try:
+            experience_yrs = max(0, int(body.get('experience_yrs', 5)))
+        except (TypeError, ValueError):
+            experience_yrs = 5
+        is_available = bool(body.get('is_available', True))
+        password = (body.get('password') or '').strip()
+
+        linked_user = None
+        if email:
+            linked_user = User.objects.filter(email__iexact=email).first()
+            if not linked_user and (password or body.get('create_login')):
+                clean_name = name.replace('Dr.', '').replace('dr.', '').strip()
+                parts = clean_name.split(' ', 1)
+                username_base = email.split('@')[0].replace('.', '_')
+                username = username_base
+                idx = 1
+                while User.objects.filter(username=username).exists():
+                    username = f"{username_base}_{idx}"
+                    idx += 1
+                linked_user = User.objects.create_user(
+                    username=username,
+                    email=email,
+                    password=password or 'doctor123',
+                    first_name=parts[0] if parts else clean_name,
+                    last_name=parts[1] if len(parts) > 1 else '',
+                    role='DOCTOR',
+                    city=city,
+                    phone=phone,
+                )
+
+        if linked_user and DoctorEntity.objects.filter(user=linked_user).exists():
+            doc = DoctorEntity.objects.get(user=linked_user)
+            doc.name = name
+            doc.specialty = specialty
+            doc.hospital_name = target_hospital
+            doc.city = city
+            doc.address = address
+            doc.phone = phone
+            doc.email = email
+            doc.qualification = qualification
+            doc.experience_yrs = experience_yrs
+            doc.is_available = is_available
+            doc.save()
+        else:
+            doc = DoctorEntity.objects.create(
+                user=linked_user,
+                name=name,
+                specialty=specialty,
+                hospital_name=target_hospital,
+                city=city,
+                address=address,
+                phone=phone,
+                email=email,
+                qualification=qualification,
+                experience_yrs=experience_yrs,
+                is_available=is_available,
+            )
+
+        return JsonResponse({
+            'success': True,
+            'message': f'{doc.name} listed under {target_hospital}.',
+            'doctor': doc.to_dict(),
+        }, status=201)
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+@jwt_required
+def hospital_doctor_detail_api(request, doctor_id):
+    if not _require_hospital_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Hospital or Admin access required.'}, status=403)
+
+    doc = DoctorEntity.objects.filter(id=doctor_id).first()
+    if not doc:
+        return JsonResponse({'success': False, 'message': 'Doctor not found.'}, status=404)
+
+    my_hospital = _resolve_hospital_name(request.user)
+    if not _is_admin_user(request.user) and not _hospital_matches(my_hospital, doc.hospital_name):
+        return JsonResponse({'success': False, 'message': 'You can only manage doctors registered under your hospital.'}, status=403)
+
+    if request.method in ('PATCH', 'PUT'):
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        for field in ('name', 'specialty', 'qualification', 'phone', 'email', 'city', 'address'):
+            if field in body:
+                setattr(doc, field, str(body[field]).strip())
+        if 'experience_yrs' in body:
+            try:
+                doc.experience_yrs = max(0, int(body['experience_yrs']))
+            except (TypeError, ValueError):
+                pass
+        if 'is_available' in body:
+            doc.is_available = bool(body['is_available'])
+        doc.save()
+        return JsonResponse({'success': True, 'message': 'Doctor updated.', 'doctor': doc.to_dict()})
+
+    if request.method == 'DELETE':
+        doc_name = doc.name
+        doc.delete()
+        return JsonResponse({'success': True, 'message': f'{doc_name} removed from hospital roster.'})
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)

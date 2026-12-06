@@ -79,4 +79,15 @@ urlpatterns = [
     path('doctor/appointments/<int:meeting_id>/status', views.doctor_appointment_status_api, name='api_doctor_appointment_status'),
     path('doctor/patients', views.doctor_patients_api, name='api_doctor_patients'),
     path('doctor/chats/<int:patient_id>', views.doctor_patient_chat_api, name='api_doctor_patient_chat'),
+
+    # Dedicated Hospital & Admin Portal Endpoints
+    path('hospitals', views.hospitals_catalog_api, name='api_hospitals_catalog'),
+    path('hospital/profile', views.hospital_profile_api, name='api_hospital_profile'),
+    path('hospital/overview', views.hospital_overview_api, name='api_hospital_overview'),
+    path('hospital/requests', views.hospital_requests_api, name='api_hospital_requests'),
+    path('hospital/requests/<int:req_id>/accept', views.hospital_request_action_api, {'action': 'accept'}, name='api_hospital_request_accept'),
+    path('hospital/requests/<int:req_id>/fulfill', views.hospital_request_action_api, {'action': 'fulfill'}, name='api_hospital_request_fulfill'),
+    path('hospital/requests/<int:req_id>/reject', views.hospital_request_action_api, {'action': 'reject'}, name='api_hospital_request_reject'),
+    path('hospital/doctors', views.hospital_doctors_api, name='api_hospital_doctors'),
+    path('hospital/doctors/<int:doctor_id>', views.hospital_doctor_detail_api, name='api_hospital_doctor_detail'),
 ]

@@ -233,7 +233,12 @@ def seed_api():
     hosp_user.set_password('HospitalPassword123!')
     hosp_user.role = 'HOSPITAL'
     hosp_user.save()
-    print("[OK] Demo Hospital: hospital@aiims.edu / HospitalPassword123!")
+    hosp_profile, _ = UserProfile.objects.get_or_create(user=hosp_user)
+    if not hosp_profile.hospital_name:
+        hosp_profile.hospital_name = 'AIIMS New Delhi'
+        hosp_profile.address = 'Sri Aurobindo Marg, Ansari Nagar, New Delhi'
+        hosp_profile.save()
+    print("[OK] Demo Hospital: hospital@aiims.edu / HospitalPassword123! (AIIMS New Delhi)")
 
     # 4. Seed Donor (donor.aarav@example.com / DonorPassword123!)
     donor_user, _ = User.objects.get_or_create(
@@ -352,7 +357,21 @@ def seed_api():
             'status': 'Out for Delivery',
         }
     )
-    print("[OK] Sample Meeting & Medicine Order Seeded.")
+    # 10. Seed sample hospital-specific BloodRequest for AIIMS New Delhi
+    BloodRequest.objects.get_or_create(
+        patient_name='Rohan Mehra',
+        hospital_name='AIIMS New Delhi',
+        defaults={
+            'requester': patient_user,
+            'blood_group': 'O_POS',
+            'units_requested': 2,
+            'hospital_city': 'Delhi',
+            'urgency': 'URGENT',
+            'clinical_reason': 'Scheduled surgery standby blood units at AIIMS New Delhi.',
+            'status': 'PENDING',
+        }
+    )
+    print("[OK] Sample Meeting, Medicine Order & Hospital Blood Request Seeded.")
     print("=====================================================================")
     print("[SUCCESS] Hemocare Python API Database Seeding Complete!")
     print("=====================================================================")
