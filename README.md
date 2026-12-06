@@ -1,80 +1,41 @@
 # Hemocare Management System
 
-A calm, patient-first health app for medical telemetry, AI diagnostic analysis, prescription medicines, and specialist consultations.
+Unified patient, donor, doctor, blood bank, and pharmacy healthcare platform built with React + TypeScript (`client/`) and Django (`django_app/`).
 
-## Stack
+## Architecture
 
-- **Frontend:** React + Vite + Tailwind CSS + Lucide Icons
-- **Backend:** Express + TypeScript + Prisma ORM + node-cron
-- **Database:** PostgreSQL (production / Neon), SQLite (local dev)
+- **Frontend (`client/`)**: React 18, TypeScript, Vite, Tailwind CSS, Axios — deployed on Vercel.
+- **Backend (`django_app/`)**: Django, REST JWT API (`/api/*`), PostgreSQL (or SQLite locally), email notifications (`api/email_service.py`) — deployed on Render.
 
----
+## Local Development
 
-## Features
-
-- **Diagnostic Telemetry:** Upload CBC & lab test slips with automated parameter extraction & AI synopsis.
-- **Physician Appointments:** Book virtual or clinic appointments with specialist hematologists.
-- **Medicine Catalog & Orders:** Order prescription medicines and track doorstep cold-chain dispatch (*Placed → Packed → Out for Delivery → Delivered*).
-- **Blood Donation Camps:** Locate and register for community blood donation drives in Pune and nearby districts.
-- **AI Health Assistant:** 24/7 intelligent symptom and nutrition guidance.
-- **Health Passport:** Live Body Mass Index (BMI) computation and clinical vitals management.
-
----
-
-## Local Dev
-
-### Prerequisites
-- Node.js (v18+)
-- npm
-
-### 1. Install Dependencies
+### 1. Backend (`django_app/`)
+Run the launcher script on Windows:
+```bat
+Run_Hemocare_Django.bat
+```
+Or manually:
 ```bash
-# Install server dependencies
-cd server
-npm install
-
-# Install client dependencies
-cd ../client
-npm install
+cd django_app
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver 127.0.0.1:8000
 ```
 
-### 2. Environment Variables
-Create `.env` in `server/`:
-```env
-DATABASE_URL="postgresql://user:pass@host:5432/hemocare"
-JWT_SECRET="your-jwt-secret"
-PORT=5000
-CLIENT_URL="http://localhost:5173"
-```
-
-Create `.env` in `client/`:
-```env
-VITE_API_URL="http://localhost:5000"
-```
-
-### 3. Database Initialization & Seed
+### 2. Frontend (`client/`)
+Copy `client/.env.example` to `client/.env` (or configure `VITE_API_URL`), then run:
 ```bash
-cd server
-npx prisma generate
-npm run prisma:seed
-```
-
-### 4. Start Development Servers
-```bash
-# Backend Server (Port 5000)
-cd server
-npm run dev
-
-# Frontend Client (Port 5173)
 cd client
+npm install
 npm run dev
 ```
 
----
+## Verification & Build
 
-## Deploy
-
-For complete step-by-step production deployment instructions, refer to [DEPLOY.md](file:///d:/Dev_apps/DEV_D/hemocare/DEPLOY.md):
-- **Frontend:** Deployed to [Vercel](https://vercel.com)
-- **Backend:** Deployed to [Render](https://render.com)
-- **Database:** Serverless PostgreSQL on [Neon](https://neon.tech)
+- Frontend build: `npm --prefix client run build`
+- Backend check & API tests:
+  ```bash
+  cd django_app
+  python manage.py check
+  python test_api_endpoints.py
+  ```
