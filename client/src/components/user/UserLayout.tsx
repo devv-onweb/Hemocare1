@@ -18,7 +18,6 @@ import {
   Droplet,
   Heart,
 } from 'lucide-react';
-import Logo from '../Logo.js';
 import { useAuth } from '../../context/AuthContext.js';
 import axiosClient from '../../api/axiosClient.js';
 import { Notification, formatBloodGroup } from '../../types/index.js';
@@ -150,7 +149,7 @@ export const UserLayout: React.FC = () => {
     <div className="min-h-[calc(100vh-4rem)] flex flex-col md:flex-row bg-gradient-to-b from-sky-50/40 via-mist-50 to-white text-ink-900">
       {/* Mobile Top App Bar */}
       <div className="md:hidden flex items-center justify-between px-4 py-3 bg-white/90 backdrop-blur-md border-b border-sky-100">
-        <Logo size={32} />
+        <span className="text-xs font-heading font-bold text-river-700 uppercase tracking-wider">Patient Portal</span>
         <div className="flex items-center gap-2">
           <button
             onClick={() => navigate('/patient/notifications')}
@@ -178,10 +177,9 @@ export const UserLayout: React.FC = () => {
           isMobileMenuOpen ? 'block' : 'hidden'
         } md:flex flex-col w-full md:w-64 bg-white/90 backdrop-blur-md border-r border-sky-100 flex-shrink-0 transition-calm z-20`}
       >
-        {/* Sidebar Header Brand */}
-        <div className="p-4 border-b border-sky-100/70 bg-gradient-to-br from-sky-50/70 to-transparent space-y-3">
-          <Logo size={40} />
-          <div className="flex items-center gap-3 pt-3 border-t border-sky-100/60">
+        {/* Sidebar User Header */}
+        <div className="p-4 border-b border-sky-100/70 bg-gradient-to-br from-sky-50/70 to-transparent">
+          <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-river-600 flex items-center justify-center text-white font-semibold text-xs shadow-soft">
               {user?.name ? user.name.slice(0, 2).toUpperCase() : 'PT'}
             </div>
