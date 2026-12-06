@@ -97,6 +97,10 @@ def format_user_profile(user):
         'full_name': user.get_full_name() or user.username,
         'hospitalName': _resolve_hospital_name(user),
         'hospital_name': _resolve_hospital_name(user),
+        'gstNumber': profile.gst_number or '',
+        'gst_number': profile.gst_number or '',
+        'hospitalSpecialization': profile.hospital_specialization or '',
+        'hospital_specialization': profile.hospital_specialization or '',
         'dob': profile.dob.strftime('%Y-%m-%d') if profile.dob else None,
         'gender': profile.gender or 'MALE',
         'weightKg': profile.weight_kg or 70.0,
@@ -156,15 +160,22 @@ def auth_register(request):
     except Exception:
         body = request.POST.dict()
 
-    full_name = (body.get('fullName') or body.get('name') or '').strip()
+    hospital_name = (body.get('hospitalName') or body.get('hospital_name') or '').strip()
+    gst_number = (body.get('gstNumber') or body.get('gst_number') or '').strip()
+    hospital_specialization = (
+        body.get('hospitalSpecialization') or body.get('hospital_specialization') or ''
+    ).strip()
+    full_name = (body.get('fullName') or body.get('name') or hospital_name or '').strip()
     email = (body.get('email') or '').strip().lower()
     password = body.get('password') or ''
     phone = (body.get('phone') or '').strip()
-    role = body.get('role') or 'PATIENT'
+    raw_role = (body.get('role') or 'PATIENT').strip().upper()
+    role = 'HOSPITAL' if raw_role == 'HOSPITAL' else ('DONOR' if raw_role == 'DONOR' else 'PATIENT')
     blood_group = body.get('bloodGroup') or body.get('blood_group') or 'O_POS'
 
     if not full_name:
-        return JsonResponse({'success': False, 'message': 'Full name is required.'}, status=400)
+        msg = 'Hospital name is required.' if role == 'HOSPITAL' else 'Full name is required.'
+        return JsonResponse({'success': False, 'message': msg}, status=400)
     if not email or '@' not in email:
         return JsonResponse({'success': False, 'message': 'Valid email is required.'}, status=400)
     if not password or len(password) < 6:
@@ -219,10 +230,13 @@ def auth_register(request):
 
     profile = UserProfile.objects.create(
         user=user,
+        hospital_name=hospital_name or (full_name if role == 'HOSPITAL' else ''),
+        gst_number=gst_number,
+        hospital_specialization=hospital_specialization,
         dob=parsed_dob,
-        gender=body.get('gender') or 'MALE',
-        weight_kg=float(weight_kg) if weight_kg else 70.0,
-        height_cm=float(height_cm) if height_cm else 175.0,
+        gender=body.get('gender') or ('OTHER' if role == 'HOSPITAL' else 'MALE'),
+        weight_kg=float(weight_kg) if weight_kg else (None if role == 'HOSPITAL' else 70.0),
+        height_cm=float(height_cm) if height_cm else (None if role == 'HOSPITAL' else 175.0),
         address=body.get('address') or 'Pune, Maharashtra',
         emergency_contact=body.get('emergencyContact') or body.get('emergency_contact') or phone,
         existing_conditions=body.get('conditions') or '',
@@ -1836,6 +1850,8 @@ def hospital_profile_api(request):
                 'phone': user.phone or '+91-11-26588500',
                 'role': user.role,
                 'hospital_name': hospital_name or 'Hemocare Central Hospital',
+                'gst_number': profile.gst_number or '',
+                'hospital_specialization': profile.hospital_specialization or '',
                 'city': user.city or 'Pune',
                 'address': profile.address or '',
             },
@@ -1849,6 +1865,10 @@ def hospital_profile_api(request):
 
         if 'hospital_name' in body and str(body['hospital_name']).strip():
             profile.hospital_name = str(body['hospital_name']).strip()
+        if 'gst_number' in body:
+            profile.gst_number = str(body['gst_number']).strip()
+        if 'hospital_specialization' in body:
+            profile.hospital_specialization = str(body['hospital_specialization']).strip()
         if 'address' in body:
             profile.address = str(body['address']).strip()
         profile.save()
@@ -1873,10 +1893,102 @@ def hospital_profile_api(request):
                 'phone': user.phone or '',
                 'role': user.role,
                 'hospital_name': _resolve_hospital_name(user) or 'Hemocare Central Hospital',
+                'gst_number': profile.gst_number or '',
+                'hospital_specialization': profile.hospital_specialization or '',
                 'city': user.city or 'Pune',
                 'address': profile.address or '',
             },
         })
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+@jwt_required
+def hospital_accounts_api(request):
+    """Create or list Hospital accounts from the Hospital/Admin Command Dashboard."""
+    if not _is_admin_user(request.user):
+        return JsonResponse({'success': False, 'message': 'Admin access required.'}, status=403)
+
+    if request.method == 'GET':
+        hosp_users = User.objects.filter(role='HOSPITAL').select_related('profile').order_by('-created_at')
+        items = []
+        for hu in hosp_users:
+            prof = getattr(hu, 'profile', None)
+            items.append({
+                'id': str(hu.id),
+                'hospital_name': _resolve_hospital_name(hu),
+                'gst_number': prof.gst_number if prof else '',
+                'hospital_specialization': prof.hospital_specialization if prof else '',
+                'email': hu.email,
+                'phone': hu.phone or '',
+                'city': hu.city or '',
+                'address': prof.address if prof else '',
+            })
+        return JsonResponse({'success': True, 'hospitals': items})
+
+    if request.method == 'POST':
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        hospital_name = (body.get('hospital_name') or body.get('hospitalName') or '').strip()
+        gst_number = (body.get('gst_number') or body.get('gstNumber') or '').strip()
+        hospital_specialization = (
+            body.get('hospital_specialization') or body.get('hospitalSpecialization') or ''
+        ).strip()
+        email = (body.get('email') or '').strip().lower()
+        phone = (body.get('phone') or '').strip()
+        address = (body.get('address') or '').strip()
+        city = (body.get('city') or 'Pune').strip()
+        password = (body.get('password') or 'HospitalPassword123!').strip()
+
+        if not hospital_name or not email or '@' not in email:
+            return JsonResponse({'success': False, 'message': 'Hospital name and valid email are required.'}, status=400)
+        if User.objects.filter(email=email).exists():
+            return JsonResponse({'success': False, 'message': 'An account with this email already exists.'}, status=400)
+
+        base_username = email.split('@')[0]
+        username = base_username
+        counter = 1
+        while User.objects.filter(username=username).exists():
+            username = f"{base_username}_{counter}"
+            counter += 1
+
+        parts = hospital_name.split(' ', 1)
+        new_hosp = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password,
+            first_name=parts[0],
+            last_name=parts[1] if len(parts) > 1 else '',
+            role='HOSPITAL',
+            phone=phone,
+            city=city,
+        )
+        UserProfile.objects.create(
+            user=new_hosp,
+            hospital_name=hospital_name,
+            gst_number=gst_number,
+            hospital_specialization=hospital_specialization,
+            address=address,
+        )
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Hospital account created for {hospital_name}.',
+            'hospital': {
+                'id': str(new_hosp.id),
+                'hospital_name': hospital_name,
+                'gst_number': gst_number,
+                'hospital_specialization': hospital_specialization,
+                'email': email,
+                'phone': phone,
+                'city': city,
+                'address': address,
+            },
+        }, status=201)
 
     return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
 

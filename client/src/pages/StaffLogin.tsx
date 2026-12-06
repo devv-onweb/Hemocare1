@@ -272,6 +272,16 @@ export const StaffLogin: React.FC = () => {
                 {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Sign In as {currentTabInfo.roleLabel}</span>}
               </button>
             </form>
+
+            <div className="pt-2 text-center text-xs text-ink-600">
+              New partner hospital?{' '}
+              <Link
+                to="/register?role=HOSPITAL"
+                className="font-semibold text-sky-600 hover:text-river-700 hover:underline"
+              >
+                Create Hospital Account
+              </Link>
+            </div>
           </div>
         </div>
       </div>

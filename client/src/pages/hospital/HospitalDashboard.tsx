@@ -12,6 +12,7 @@ import {
   ArrowRight,
   ShieldCheck,
   PackageCheck,
+  Plus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
@@ -47,6 +48,16 @@ export const HospitalDashboard: React.FC = () => {
   const [requests, setRequests] = useState<HospitalBloodRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [showCreateHospital, setShowCreateHospital] = useState(false);
+  const [creatingHospital, setCreatingHospital] = useState(false);
+  const [newHospName, setNewHospName] = useState('');
+  const [newHospGst, setNewHospGst] = useState('');
+  const [newHospEmail, setNewHospEmail] = useState('');
+  const [newHospPhone, setNewHospPhone] = useState('');
+  const [newHospAddress, setNewHospAddress] = useState('');
+  const [newHospSpec, setNewHospSpec] = useState('');
+  const [newHospCity, setNewHospCity] = useState('Pune');
+  const [newHospPassword, setNewHospPassword] = useState('');
 
   const loadOverview = async () => {
     try {
@@ -98,6 +109,43 @@ export const HospitalDashboard: React.FC = () => {
     }
   };
 
+  const handleCreateHospitalAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newHospName.trim() || !newHospEmail.trim()) {
+      toast.error('Hospital name and email are required.');
+      return;
+    }
+    try {
+      setCreatingHospital(true);
+      const res = await axiosClient.post<{ success: boolean; message: string }>('/hospital/accounts', {
+        hospital_name: newHospName.trim(),
+        gst_number: newHospGst.trim(),
+        email: newHospEmail.trim(),
+        phone: newHospPhone.trim(),
+        address: newHospAddress.trim(),
+        hospital_specialization: newHospSpec.trim(),
+        city: newHospCity.trim() || 'Pune',
+        password: newHospPassword.trim() || undefined,
+      });
+      if (res.data?.success) {
+        toast.success(res.data.message);
+        setNewHospName('');
+        setNewHospGst('');
+        setNewHospEmail('');
+        setNewHospPhone('');
+        setNewHospAddress('');
+        setNewHospSpec('');
+        setNewHospPassword('');
+        setShowCreateHospital(false);
+        await loadOverview();
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Could not create hospital account.');
+    } finally {
+      setCreatingHospital(false);
+    }
+  };
+
   const badgeTone = (status: string) => {
     const s = (status || '').toUpperCase();
     if (s === 'CRITICAL' || s === 'REJECTED') return 'bg-rose-50 text-rose-700 border-rose-200';
@@ -126,6 +174,16 @@ export const HospitalDashboard: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowCreateHospital((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-btn bg-river-600 hover:bg-river-700 text-white text-xs font-semibold shadow-soft transition-calm cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{showCreateHospital ? 'Close Hospital Form' : 'Create Hospital Account'}</span>
+            </button>
+          )}
           <Link
             to="/hospital/doctors"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-btn bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold shadow-soft transition-calm"
@@ -144,6 +202,122 @@ export const HospitalDashboard: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Admin: Create Hospital Account Form */}
+      {isAdmin && showCreateHospital && (
+        <form onSubmit={handleCreateHospitalAccount} className="calm-card p-5 border border-sky-200 space-y-4 text-xs">
+          <h2 className="text-sm font-heading font-semibold text-ink-900">
+            Create New Partner Hospital Account
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-ink-700 font-medium mb-1">Hospital Name *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Ruby Hall Clinic"
+                value={newHospName}
+                onChange={(e) => setNewHospName(e.target.value)}
+                className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-ink-700 font-medium mb-1">GST Number *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. 27AABCR1234F1Z2"
+                value={newHospGst}
+                onChange={(e) => setNewHospGst(e.target.value.toUpperCase())}
+                className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs font-mono text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-ink-700 font-medium mb-1">Email *</label>
+              <input
+                type="email"
+                required
+                placeholder="admin@rubyhall.org"
+                value={newHospEmail}
+                onChange={(e) => setNewHospEmail(e.target.value)}
+                className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-ink-700 font-medium mb-1">Contact Number *</label>
+              <input
+                type="tel"
+                required
+                placeholder="+91 20 6645 5100"
+                value={newHospPhone}
+                onChange={(e) => setNewHospPhone(e.target.value)}
+                className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-ink-700 font-medium mb-1">Hospital Specialization *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Hematology, Trauma & Critical Care"
+                value={newHospSpec}
+                onChange={(e) => setNewHospSpec(e.target.value)}
+                className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-ink-700 font-medium mb-1">City</label>
+              <input
+                type="text"
+                placeholder="Pune"
+                value={newHospCity}
+                onChange={(e) => setNewHospCity(e.target.value)}
+                className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2">
+              <label className="block text-ink-700 font-medium mb-1">Hospital Address *</label>
+              <input
+                type="text"
+                required
+                placeholder="40, Sassoon Road, Pune, Maharashtra 411001"
+                value={newHospAddress}
+                onChange={(e) => setNewHospAddress(e.target.value)}
+                className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-ink-700 font-medium mb-1">Login Password</label>
+              <input
+                type="password"
+                placeholder="Default: HospitalPassword123!"
+                value={newHospPassword}
+                onChange={(e) => setNewHospPassword(e.target.value)}
+                className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={creatingHospital}
+              className="px-5 py-2.5 rounded-btn bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs shadow-soft cursor-pointer disabled:opacity-50"
+            >
+              {creatingHospital ? 'Creating Account...' : 'Create Hospital Account'}
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

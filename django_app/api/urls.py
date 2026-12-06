@@ -83,6 +83,7 @@ urlpatterns = [
     # Dedicated Hospital & Admin Portal Endpoints
     path('hospitals', views.hospitals_catalog_api, name='api_hospitals_catalog'),
     path('hospital/profile', views.hospital_profile_api, name='api_hospital_profile'),
+    path('hospital/accounts', views.hospital_accounts_api, name='api_hospital_accounts'),
     path('hospital/overview', views.hospital_overview_api, name='api_hospital_overview'),
     path('hospital/requests', views.hospital_requests_api, name='api_hospital_requests'),
     path('hospital/requests/<int:req_id>/accept', views.hospital_request_action_api, {'action': 'accept'}, name='api_hospital_request_accept'),

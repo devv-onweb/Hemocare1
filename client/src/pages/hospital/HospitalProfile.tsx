@@ -7,6 +7,8 @@ import { useAuth } from '../../context/AuthContext.js';
 export const HospitalProfile: React.FC = () => {
   const { refreshProfile } = useAuth();
   const [hospitalName, setHospitalName] = useState('');
+  const [gstNumber, setGstNumber] = useState('');
+  const [hospitalSpecialization, setHospitalSpecialization] = useState('');
   const [coordinatorName, setCoordinatorName] = useState('');
   const [city, setCity] = useState('');
   const [phone, setPhone] = useState('');
@@ -21,6 +23,8 @@ export const HospitalProfile: React.FC = () => {
           success: boolean;
           hospital: {
             hospital_name: string;
+            gst_number?: string;
+            hospital_specialization?: string;
             name: string;
             city: string;
             phone: string;
@@ -31,6 +35,8 @@ export const HospitalProfile: React.FC = () => {
         if (res.data?.success && res.data.hospital) {
           const h = res.data.hospital;
           setHospitalName(h.hospital_name || '');
+          setGstNumber(h.gst_number || '');
+          setHospitalSpecialization(h.hospital_specialization || '');
           setCoordinatorName(h.name || '');
           setCity(h.city || '');
           setPhone(h.phone || '');
@@ -50,6 +56,8 @@ export const HospitalProfile: React.FC = () => {
       setSaving(true);
       const res = await axiosClient.put<{ success: boolean; message: string }>('/hospital/profile', {
         hospital_name: hospitalName.trim(),
+        gst_number: gstNumber.trim(),
+        hospital_specialization: hospitalSpecialization.trim(),
         name: coordinatorName.trim(),
         city: city.trim(),
         phone: phone.trim(),
@@ -93,6 +101,28 @@ export const HospitalProfile: React.FC = () => {
           </div>
 
           <div>
+            <label className="block text-ink-700 font-medium mb-1">GST Number</label>
+            <input
+              type="text"
+              value={gstNumber}
+              onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
+              placeholder="e.g. 27AABCS1234F1Z5"
+              className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs font-mono text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            />
+          </div>
+
+          <div>
+            <label className="block text-ink-700 font-medium mb-1">Hospital Specialization</label>
+            <input
+              type="text"
+              value={hospitalSpecialization}
+              onChange={(e) => setHospitalSpecialization(e.target.value)}
+              placeholder="e.g. Multi-Specialty, Hematology & Trauma"
+              className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            />
+          </div>
+
+          <div>
             <label className="block text-ink-700 font-medium mb-1">Coordinator / Admin Name</label>
             <input
               type="text"
@@ -113,7 +143,7 @@ export const HospitalProfile: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-ink-700 font-medium mb-1">Contact Phone</label>
+            <label className="block text-ink-700 font-medium mb-1">Contact Number</label>
             <input
               type="text"
               value={phone}
