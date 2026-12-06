@@ -999,7 +999,10 @@ def chatbot_message_view(request):
         ml_used, ml_predicted_class, ml_confidence = False, None, None
     else:
         ml_pred, ml_conf = ml_engine.predict_symptom_intent(prompt)
-        if ml_pred is not None and ml_conf is not None and ml_conf > 0.4:
+        # Trigger threshold 0.15 chosen empirically: gibberish peaks at 0.101,
+        # real symptoms start at 0.212 (see diagnose_trigger.py output).
+        # Random baseline for 24 classes is 0.042, so 0.15 is ~3.5x baseline.
+        if ml_pred is not None and ml_conf is not None and ml_conf > 0.15:
             reply = (
                 f"Possible condition: {ml_pred}. "
                 "This is a preliminary assessment, not a diagnosis. "

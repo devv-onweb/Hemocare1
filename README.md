@@ -132,7 +132,9 @@ Hemocare includes two ML models that run alongside the existing rule-based exper
 - **Target**: label (disease class)
 - **Test accuracy**: 95.24% (0.9524). Test accuracy reflects a stratified 80/20 split on deduplicated natural-language narratives; no synthetic or duplicated rows are used.
 - **Integration**: primary path in POST /api/chatbot/message
-  (confidence threshold 0.4; falls back to rule-based triage below threshold)
+  (confidence threshold 0.15, empirically calibrated: gibberish queries score
+  ≤0.10 and real symptom narratives start at 0.21, so 0.15 sits mid-gap;
+  the rule-based triage still handles anything below the threshold).
 
 ### How to retrain
 From `django_app\`:

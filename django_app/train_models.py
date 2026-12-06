@@ -86,7 +86,7 @@ def train_symptom_intent_model() -> Path:
 
     pipeline = Pipeline([
         ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2), sublinear_tf=True)),
-        ("clf", LogisticRegression(max_iter=2000, random_state=42)),
+        ("clf", LogisticRegression(max_iter=2000, random_state=42, C=10.0)),
     ])
     pipeline.fit(X_train, y_train)
 
