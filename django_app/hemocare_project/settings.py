@@ -45,7 +45,7 @@ INSTALLED_APPS = [
     'consultations',
     'pharmacy',
     'chatbot',
-    'api',
+    'api.apps.ApiConfig',
 ]
 
 CRISPY_ALLOWED_TEMPLATE_PACKS = 'bootstrap5'

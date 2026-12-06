@@ -9,6 +9,8 @@ export interface ChatMessage {
   text: string;
   suggestions?: string[];
   emergency?: boolean;
+  ml_used?: boolean;
+  ml_confidence?: number | null;
   timestamp: string;
 }
 
@@ -76,6 +78,8 @@ export const ChatbotWidget: React.FC = () => {
         text: resData.reply || 'I have processed your query.',
         suggestions: resData.suggestions || [],
         emergency: resData.emergencyRedirect || false,
+        ml_used: Boolean(resData.ml_used),
+        ml_confidence: typeof resData.ml_confidence === 'number' ? resData.ml_confidence : null,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
@@ -159,6 +163,12 @@ export const ChatbotWidget: React.FC = () => {
                 >
                   {msg.text}
                 </div>
+
+                {msg.sender === 'bot' && msg.ml_used && msg.ml_confidence !== null && msg.ml_confidence !== undefined && (
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-100 text-[11px] font-medium text-river-700 mt-1">
+                    <span>🤖 ML Prediction · {Math.round(msg.ml_confidence * 100)}% confidence</span>
+                  </div>
+                )}
 
                 <span className="text-[9px] text-ink-400 mt-0.5 px-1">
                   {msg.timestamp}

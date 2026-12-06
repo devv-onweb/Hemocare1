@@ -108,3 +108,39 @@ Open **`http://localhost:5173`** in your browser.
   python manage.py check
   python test_api_endpoints.py
   ```
+
+---
+
+## Machine Learning Module
+
+Hemocare includes two ML models that run alongside the existing rule-based expert system:
+
+### 1. Blood Donor Eligibility Classifier
+- **Model**: RandomForestClassifier (scikit-learn)
+- **Dataset**: Kaggle — Blood Donation Portal Dataset (10,000 records)
+  https://www.kaggle.com/datasets/kundanbedmutha/blood-donation-portal-dataset
+- **Features**: Age, Weight_kg, Hemoglobin_g_dL, Total_Donations
+- **Target**: Eligible_for_Donation
+- **Test accuracy**: 82.20% (0.8220)
+- **Endpoint**: POST /api/donor/eligibility
+
+### 2. Symptom Intent Classifier
+- **Model**: TF-IDF + Logistic Regression pipeline (scikit-learn)
+- **Dataset**: Kaggle — Symptom2Disease (1,200 rows, 24 classes; 1,153 after deduplication)
+  https://www.kaggle.com/datasets/niyarrbarman/symptom2disease
+- **Input**: free-text symptom description
+- **Target**: label (disease class)
+- **Test accuracy**: 95.24% (0.9524). Test accuracy reflects a stratified 80/20 split on deduplicated natural-language narratives; no synthetic or duplicated rows are used.
+- **Integration**: primary path in POST /api/chatbot/message
+  (confidence threshold 0.4; falls back to rule-based triage below threshold)
+
+### How to retrain
+From `django_app\`:
+    python train_models.py
+Requires both CSVs in `django_app\datasets\`. Models are saved to
+`django_app\ml_models\` as `.pkl` files and loaded lazily at runtime.
+
+### Important safety note
+The emergency red-flag branch in `chatbot_message_view` always runs BEFORE the ML
+classifier. The ML model can never override a critical-symptom emergency response.
+

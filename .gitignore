@@ -21,4 +21,5 @@ __pycache__/
 *.sqlite3
 django_app/staticfiles/
 django_app/media/
+django_app/datasets/*.csv
 backend_submission.zip

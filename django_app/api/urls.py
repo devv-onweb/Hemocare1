@@ -65,6 +65,7 @@ urlpatterns = [
     path('patient/chatbot', views.chatbot_message_view, name='api_patient_chatbot'),
     path('patient/chatbot/message', views.chatbot_message_view, name='api_patient_chatbot_message'),
     path('patient/chatbot/history', views.chatbot_history_view, name='api_patient_chatbot_history'),
+    path('donor/eligibility', views.donor_eligibility_prediction_view, name='api_donor_eligibility'),
 
     # Blood Inventory & Emergency Requisitions
     path('inventory', views.blood_inventory_api, name='api_blood_inventory'),

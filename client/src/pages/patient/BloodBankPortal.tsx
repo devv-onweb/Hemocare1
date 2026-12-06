@@ -10,11 +10,13 @@ import {
   Clock,
   Heart,
   Calendar,
+  Sparkles,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.js';
 import { Camp, formatBloodGroup } from '../../types/index.js';
+import MLPredictionCard from '../../components/MLPredictionCard.js';
 
 interface InventoryItem {
   blood_group: string;
@@ -46,6 +48,19 @@ interface DonationItem {
 
 const BLOOD_GROUPS = ['A_POS', 'A_NEG', 'B_POS', 'B_NEG', 'AB_POS', 'AB_NEG', 'O_POS', 'O_NEG'];
 
+const computeAgeFromDob = (dob?: string | null): string => {
+  if (!dob) return '';
+  const birth = new Date(dob);
+  if (Number.isNaN(birth.getTime())) return '';
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+    age -= 1;
+  }
+  return age > 0 ? String(age) : '';
+};
+
 export const BloodBankPortal: React.FC = () => {
   const { user } = useAuth();
   const isStaffOrAdmin = ['ADMIN', 'HOSPITAL', 'DOCTOR'].includes((user?.role || '').toUpperCase());
@@ -73,6 +88,24 @@ export const BloodBankPortal: React.FC = () => {
   const [donationDate, setDonationDate] = useState(new Date().toISOString().split('T')[0]);
   const [selectedCampId, setSelectedCampId] = useState('');
   const [hemoglobinLevel, setHemoglobinLevel] = useState('');
+  const [donorAge, setDonorAge] = useState(() => computeAgeFromDob(user?.profile?.dob));
+  const [donorWeight, setDonorWeight] = useState(() =>
+    user?.profile?.weight_kg !== undefined && user?.profile?.weight_kg !== null
+      ? String(user.profile.weight_kg)
+      : ''
+  );
+  const [totalDonations, setTotalDonations] = useState('0');
+  const [totalDonationsTouched, setTotalDonationsTouched] = useState(false);
+
+  // ML Donor Eligibility State
+  const [mlLoading, setMlLoading] = useState(false);
+  const [mlResult, setMlResult] = useState<{
+    ml_prediction: 'eligible' | 'not_eligible';
+    confidence: number | null;
+    disclaimer: string;
+  } | null>(null);
+  const [mlError, setMlError] = useState<string | null>(null);
+  const [showMlCard, setShowMlCard] = useState(false);
 
   const fetchBloodBankData = async () => {
     try {
@@ -95,9 +128,13 @@ export const BloodBankPortal: React.FC = () => {
         setCamps(campsRes.value.data.camps || []);
       }
       if (donRes.status === 'fulfilled' && donRes.value.data?.success) {
+        const fetchedDonations = donRes.value.data.donations || [];
         setEligible(donRes.value.data.eligible ?? true);
         setDaysRemaining(donRes.value.data.daysRemaining ?? 0);
-        setDonations(donRes.value.data.donations || []);
+        setDonations(fetchedDonations);
+        if (!totalDonationsTouched) {
+          setTotalDonations(String(fetchedDonations.length));
+        }
       }
 
       if (isStaffOrAdmin) {
@@ -134,6 +171,49 @@ export const BloodBankPortal: React.FC = () => {
       toast.error(err?.response?.data?.message || 'Could not register blood donation.');
     } finally {
       setDonating(false);
+    }
+  };
+
+  const handleCheckMlEligibility = async () => {
+    if (!donorAge.trim() || !donorWeight.trim() || !hemoglobinLevel.trim()) {
+      toast.error('Fill age, weight, and hemoglobin first');
+      return;
+    }
+
+    setShowMlCard(true);
+    setMlLoading(true);
+    setMlError(null);
+
+    try {
+      const res = await axiosClient.post<{
+        success: boolean;
+        ml_prediction: 'eligible' | 'not_eligible';
+        confidence: number | null;
+        disclaimer: string;
+      }>('/donor/eligibility', {
+        age: Number(donorAge),
+        weight: Number(donorWeight),
+        hemoglobin: Number(hemoglobinLevel),
+        total_donations: totalDonations.trim() === '' ? 0 : Number(totalDonations),
+      });
+      setMlResult({
+        ml_prediction: res.data.ml_prediction,
+        confidence: res.data.confidence ?? null,
+        disclaimer:
+          res.data.disclaimer ||
+          'ML assessment is informational only. Final eligibility is determined by a clinician.',
+      });
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 400) {
+        setMlError(err?.response?.data?.error || 'Invalid input values.');
+      } else if (status === 401) {
+        setMlError('Please sign in to use ML assessment.');
+      } else {
+        setMlError('ML model is unavailable right now.');
+      }
+    } finally {
+      setMlLoading(false);
     }
   };
 
@@ -338,15 +418,96 @@ export const BloodBankPortal: React.FC = () => {
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={donating || !eligible}
-              className="w-full py-2.5 px-4 rounded-btn bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition-calm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-            >
-              <Heart className="w-3.5 h-3.5" />
-              <span>{donating ? 'Registering...' : 'Register for Blood Donation'}</span>
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label htmlFor="donate-age" className="block text-xs font-medium text-ink-700 mb-1">
+                  Age (years)
+                </label>
+                <input
+                  id="donate-age"
+                  name="age"
+                  type="number"
+                  min="1"
+                  placeholder="e.g. 28"
+                  value={donorAge}
+                  onChange={(e) => setDonorAge(e.target.value)}
+                  className="w-full px-3 py-2 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="donate-weight" className="block text-xs font-medium text-ink-700 mb-1">
+                  Weight (kg)
+                </label>
+                <input
+                  id="donate-weight"
+                  name="weight"
+                  type="number"
+                  step="0.1"
+                  min="1"
+                  placeholder="e.g. 65"
+                  value={donorWeight}
+                  onChange={(e) => setDonorWeight(e.target.value)}
+                  className="w-full px-3 py-2 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="donate-total-donations" className="block text-xs font-medium text-ink-700 mb-1">
+                  Total Donations
+                </label>
+                <input
+                  id="donate-total-donations"
+                  name="total_donations"
+                  type="number"
+                  min="0"
+                  placeholder="0"
+                  value={totalDonations}
+                  onChange={(e) => {
+                    setTotalDonationsTouched(true);
+                    setTotalDonations(e.target.value);
+                  }}
+                  className="w-full px-3 py-2 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="submit"
+                disabled={donating || !eligible}
+                className="flex-1 py-2.5 px-4 rounded-btn bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition-calm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                <Heart className="w-3.5 h-3.5" />
+                <span>{donating ? 'Registering...' : 'Register for Blood Donation'}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={mlLoading}
+                onClick={handleCheckMlEligibility}
+                className="py-2.5 px-4 rounded-btn bg-sky-50 hover:bg-sky-100 text-river-700 border border-sky-200 font-semibold text-xs transition-calm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+                <span>{mlLoading ? 'Analyzing…' : 'Check ML Eligibility'}</span>
+              </button>
+            </div>
           </form>
+
+          {showMlCard && (
+            <section aria-label="ML Donor Eligibility Assessment" className="pt-2">
+              <MLPredictionCard
+                prediction={mlResult?.ml_prediction ?? 'not_eligible'}
+                confidence={mlResult?.confidence ?? null}
+                disclaimer={
+                  mlResult?.disclaimer ??
+                  'ML assessment is informational only. Final eligibility is determined by a clinician.'
+                }
+                loading={mlLoading}
+                error={mlError}
+              />
+            </section>
+          )}
 
           {/* My Donation Registrations */}
           <div className="pt-3 border-t border-slate-100 space-y-2">

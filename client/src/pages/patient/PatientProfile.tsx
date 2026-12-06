@@ -18,6 +18,7 @@ import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.js';
 import { calculateBMI, formatBloodGroup } from '../../types/index.js';
+import ConfidenceBadge from '../../components/ConfidenceBadge.js';
 
 export const PatientProfile: React.FC = () => {
   const { user, refreshProfile } = useAuth();
@@ -40,6 +41,11 @@ export const PatientProfile: React.FC = () => {
   const [emergencyContact, setEmergencyContact] = useState<string>('');
   const [conditions, setConditions] = useState<string>('');
   const [allergies, setAllergies] = useState<string>('');
+  const [recentHemoglobin, setRecentHemoglobin] = useState<string>('');
+  const [mlProfileResult, setMlProfileResult] = useState<{
+    verdict: string;
+    confidence: number | null;
+  } | null>(null);
 
   // Change Password State
   const [currentPassword, setCurrentPassword] = useState<string>('');
@@ -93,6 +99,65 @@ export const PatientProfile: React.FC = () => {
   }, [user]);
 
   const bmiData = calculateBMI(Number(weightKg) || null, Number(heightCm) || null);
+
+  useEffect(() => {
+    const hbStr = recentHemoglobin.trim();
+    const weightNum = Number(weightKg);
+    const hbNum = Number(hbStr);
+
+    if (!dob || !weightKg || !hbStr || Number.isNaN(weightNum) || weightNum <= 0 || Number.isNaN(hbNum) || hbNum <= 0) {
+      setMlProfileResult(null);
+      return;
+    }
+
+    const birth = new Date(dob);
+    if (Number.isNaN(birth.getTime())) {
+      setMlProfileResult(null);
+      return;
+    }
+
+    const today = new Date();
+    let age = today.getFullYear() - birth.getFullYear();
+    const m = today.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+      age -= 1;
+    }
+    if (age < 0) {
+      setMlProfileResult(null);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await axiosClient.post<{
+          success: boolean;
+          ml_prediction: 'eligible' | 'not_eligible';
+          confidence: number | null;
+        }>('/donor/eligibility', {
+          age,
+          weight: weightNum,
+          hemoglobin: hbNum,
+          total_donations: 0,
+        });
+        if (!cancelled && res.data?.success) {
+          setMlProfileResult({
+            verdict: res.data.ml_prediction === 'eligible' ? 'Eligible to donate' : 'Not eligible right now',
+            confidence: res.data.confidence ?? null,
+          });
+        }
+      } catch {
+        if (!cancelled) {
+          setMlProfileResult(null);
+        }
+      }
+    }, 800);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [dob, weightKg, recentHemoglobin]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -329,6 +394,32 @@ export const PatientProfile: React.FC = () => {
                 className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
               />
             </div>
+          </div>
+
+          <div className="pt-2 border-t border-sky-50 space-y-2.5">
+            <div className="max-w-xs">
+              <label htmlFor="profile-recent-hb" className="block text-ink-700 font-medium mb-1">
+                Recent Hemoglobin (g/dL)
+              </label>
+              <input
+                id="profile-recent-hb"
+                type="number"
+                step="0.1"
+                placeholder="e.g. 13.8 (for live ML check)"
+                value={recentHemoglobin}
+                onChange={(e) => setRecentHemoglobin(e.target.value)}
+                className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              />
+            </div>
+
+            {mlProfileResult && (
+              <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-btn bg-mist-50 border border-sky-100 text-xs text-ink-900">
+                <span className="font-medium text-river-700">
+                  ML eligibility: {mlProfileResult.verdict}
+                </span>
+                <ConfidenceBadge confidence={mlProfileResult.confidence} size="sm" />
+              </div>
+            )}
           </div>
         </div>
 

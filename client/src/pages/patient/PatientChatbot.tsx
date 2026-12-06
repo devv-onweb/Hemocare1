@@ -21,6 +21,8 @@ export interface ChatMessageItem {
   createdAt?: string;
   suggestions?: string[];
   emergency?: boolean;
+  ml_used?: boolean;
+  ml_confidence?: number | null;
 }
 
 const QUICK_PROMPTS = [
@@ -112,6 +114,8 @@ export const PatientChatbot: React.FC = () => {
         content: data.reply || 'I have analyzed your request.',
         suggestions: data.suggestions || [],
         emergency: data.emergencyRedirect || false,
+        ml_used: Boolean(data.ml_used),
+        ml_confidence: typeof data.ml_confidence === 'number' ? data.ml_confidence : null,
         createdAt: new Date().toISOString(),
       };
 
@@ -211,6 +215,12 @@ export const PatientChatbot: React.FC = () => {
                       >
                         {m.content}
                       </div>
+
+                      {!isUser && m.ml_used && m.ml_confidence !== null && m.ml_confidence !== undefined && (
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-100 text-[11px] font-medium text-river-700">
+                          <span>🤖 ML Prediction · {Math.round(m.ml_confidence * 100)}% confidence</span>
+                        </div>
+                      )}
 
                       {/* Timestamp */}
                       <div

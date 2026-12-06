@@ -36,6 +36,7 @@ from .jwt_auth import (
 )
 from .report_analyzer import ReportAnalyzerService
 from .email_service import send_user_email, send_email_message
+from . import ml_engine
 
 User = get_user_model()
 
@@ -988,70 +989,93 @@ def chatbot_message_view(request):
     lower = prompt.lower()
     user = getattr(request, 'user', None)
 
-    # Deterministic Clinical Triage Knowledge Engine
+    # Deterministic Clinical Triage Knowledge Engine (Emergency check always first)
     if any(k in lower for k in ['chest pain', 'shortness of breath', 'severe bleeding', 'unconscious', 'fainting']):
         reply = (
             "🚨 CRITICAL EMERGENCY ALERT: The symptoms you described (chest pain, acute breathlessness, or severe hemorrhage) "
             "require IMMEDIATE emergency medical intervention. Call emergency services (108 / 112 in India) or report to the nearest "
             "hospital casualty trauma unit immediately. Do not attempt self-medication."
         )
-    elif any(k in lower for k in ['anemia', 'hemoglobin', 'hb', 'iron', 'fatigue', 'tired']):
-        reply = (
-            "🩸 Clinical Anemia & Hemoglobin Guidance:\n"
-            "Normal hemoglobin ranges are 13.0 - 17.5 g/dL for adult males and 12.0 - 15.5 g/dL for adult females.\n"
-            "Key recommendations:\n"
-            "1. Upload your Complete Blood Count (CBC) in the 'Lab Reports' section for automated telemetry parsing.\n"
-            "2. Consume iron-rich foods (spinach, jaggery, beetroot, legumes) paired with Vitamin C.\n"
-            "3. If your hemoglobin is under 10.0 g/dL, schedule an appointment with one of our attending Hematologists."
-        )
-    elif any(k in lower for k in ['donate', 'donation', 'eligible', 'camp', 'donor']):
-        reply = (
-            "❤️ Blood Donation Eligibility Guidelines:\n"
-            "• Age: 18 – 65 years\n"
-            "• Weight: Minimum 50 kg\n"
-            "• Hemoglobin: Minimum 12.5 g/dL\n"
-            "• Cooldown interval: 56 days (whole blood) between donations.\n"
-            "Check our 'Camps' tab to find verified upcoming blood donation drives across Pune and register today!"
-        )
-    elif any(k in lower for k in ['universal donor', 'universal recipient', 'blood group', 'compatibility', 'rh factor']):
-        reply = (
-            "🔬 Blood Compatibility Matrix:\n"
-            "• O-Negative (O-) is the Universal Red Blood Cell Donor.\n"
-            "• AB-Positive (AB+) is the Universal Red Blood Cell Recipient.\n"
-            "Our Emergency Command Center uses deterministic mathematical matching to ensure 100% zero-error cross-matching."
-        )
-    elif any(k in lower for k in ['medicine', 'pharmacy', 'order', 'delivery', 'cold chain']):
-        reply = (
-            "💊 E-Pharmacy & Cold-Chain Support:\n"
-            "You can browse essential hematology tonics, iron supplements, and emergency coagulants in our 'Medicines' section. "
-            "All temperature-sensitive medicines are dispatched with insulated cold-chain telemetry."
-        )
-    elif any(k in lower for k in ['hello', 'hi', 'hey', 'start']):
-        reply = (
-            f"Hello {user.first_name if user and user.is_authenticated else 'there'}! I am Hemocare Clinical AI Assistant. "
-            "I can assist you with:\n"
-            "• Interpreting CBC pathology lab reports\n"
-            "• Checking blood donation eligibility and local camps\n"
-            "• Finding specialist doctors across Pune, Mumbai & Delhi\n"
-            "• Answering questions on blood groups, emergency requisitions, and medications.\n"
-            "How can I assist your health today?"
-        )
+        ml_used, ml_predicted_class, ml_confidence = False, None, None
     else:
-        reply = (
-            f"Thank you for your question. Hemocare AI is here to provide clinical and blood care guidance. "
-            "For specific diagnostic evaluation, please upload your latest CBC report or book a teleconsultation with one of our hematology specialists. "
-            "Is there a particular symptom, blood group inquiry, or camp detail I can help you with?"
-        )
+        ml_pred, ml_conf = ml_engine.predict_symptom_intent(prompt)
+        if ml_pred is not None and ml_conf is not None and ml_conf > 0.4:
+            reply = (
+                f"Possible condition: {ml_pred}. "
+                "This is a preliminary assessment, not a diagnosis. "
+                "Please consult a doctor."
+            )
+            ml_used = True
+            ml_predicted_class = ml_pred
+            ml_confidence = float(ml_conf)
+        else:
+            if any(k in lower for k in ['anemia', 'hemoglobin', 'hb', 'iron', 'fatigue', 'tired']):
+                reply = (
+                    "🩸 Clinical Anemia & Hemoglobin Guidance:\n"
+                    "Normal hemoglobin ranges are 13.0 - 17.5 g/dL for adult males and 12.0 - 15.5 g/dL for adult females.\n"
+                    "Key recommendations:\n"
+                    "1. Upload your Complete Blood Count (CBC) in the 'Lab Reports' section for automated telemetry parsing.\n"
+                    "2. Consume iron-rich foods (spinach, jaggery, beetroot, legumes) paired with Vitamin C.\n"
+                    "3. If your hemoglobin is under 10.0 g/dL, schedule an appointment with one of our attending Hematologists."
+                )
+            elif any(k in lower for k in ['donate', 'donation', 'eligible', 'camp', 'donor']):
+                reply = (
+                    "❤️ Blood Donation Eligibility Guidelines:\n"
+                    "• Age: 18 – 65 years\n"
+                    "• Weight: Minimum 50 kg\n"
+                    "• Hemoglobin: Minimum 12.5 g/dL\n"
+                    "• Cooldown interval: 56 days (whole blood) between donations.\n"
+                    "Check our 'Camps' tab to find verified upcoming blood donation drives across Pune and register today!"
+                )
+            elif any(k in lower for k in ['universal donor', 'universal recipient', 'blood group', 'compatibility', 'rh factor']):
+                reply = (
+                    "🔬 Blood Compatibility Matrix:\n"
+                    "• O-Negative (O-) is the Universal Red Blood Cell Donor.\n"
+                    "• AB-Positive (AB+) is the Universal Red Blood Cell Recipient.\n"
+                    "Our Emergency Command Center uses deterministic mathematical matching to ensure 100% zero-error cross-matching."
+                )
+            elif any(k in lower for k in ['medicine', 'pharmacy', 'order', 'delivery', 'cold chain']):
+                reply = (
+                    "💊 E-Pharmacy & Cold-Chain Support:\n"
+                    "You can browse essential hematology tonics, iron supplements, and emergency coagulants in our 'Medicines' section. "
+                    "All temperature-sensitive medicines are dispatched with insulated cold-chain telemetry."
+                )
+            elif any(k in lower for k in ['hello', 'hi', 'hey', 'start']):
+                reply = (
+                    f"Hello {user.first_name if user and user.is_authenticated else 'there'}! I am Hemocare Clinical AI Assistant. "
+                    "I can assist you with:\n"
+                    "• Interpreting CBC pathology lab reports\n"
+                    "• Checking blood donation eligibility and local camps\n"
+                    "• Finding specialist doctors across Pune, Mumbai & Delhi\n"
+                    "• Answering questions on blood groups, emergency requisitions, and medications.\n"
+                    "How can I assist your health today?"
+                )
+            else:
+                reply = (
+                    f"Thank you for your question. Hemocare AI is here to provide clinical and blood care guidance. "
+                    "For specific diagnostic evaluation, please upload your latest CBC report or book a teleconsultation with one of our hematology specialists. "
+                    "Is there a particular symptom, blood group inquiry, or camp detail I can help you with?"
+                )
+            ml_used, ml_predicted_class, ml_confidence = False, None, None
 
     # Save to ChatSession if user is authenticated
     if user and user.is_authenticated:
         session, _ = ChatSession.objects.get_or_create(user=user, defaults={'title': 'Health Consultation Chat'})
         ChatMessage.objects.create(session=session, sender='USER', message_text=prompt)
-        ChatMessage.objects.create(session=session, sender='AI', message_text=reply)
+        ChatMessage.objects.create(
+            session=session,
+            sender='AI',
+            message_text=reply,
+            ml_predicted_class=ml_predicted_class,
+            ml_confidence=ml_confidence,
+        )
 
     return JsonResponse({
         'success': True,
         'reply': reply,
+        'ml_used': ml_used,
+        'ml_predicted_class': ml_predicted_class,
+        'ml_confidence': ml_confidence,
     })
 
 
@@ -1078,6 +1102,48 @@ def chatbot_history_view(request):
     return JsonResponse({
         'success': True,
         'data': data,
+    })
+
+
+@csrf_exempt
+@optional_jwt
+def donor_eligibility_prediction_view(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    if not getattr(request, 'user', None) or not request.user.is_authenticated:
+        return JsonResponse({'error': 'Authentication required'}, status=401)
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        return JsonResponse({'error': 'Invalid JSON'}, status=400)
+
+    if not isinstance(body, dict):
+        return JsonResponse({'error': 'Invalid JSON'}, status=400)
+
+    for field in ('age', 'weight', 'hemoglobin', 'total_donations'):
+        if field not in body:
+            return JsonResponse({'error': f'{field} is required'}, status=400)
+        try:
+            body[field] = float(body[field])
+        except (TypeError, ValueError):
+            return JsonResponse({'error': f'{field} must be numeric'}, status=400)
+
+    prediction, confidence = ml_engine.predict_blood_eligibility(
+        body['age'], body['weight'], body['hemoglobin'], body['total_donations']
+    )
+    if prediction is None:
+        return JsonResponse({'success': False, 'error': 'ML model unavailable'}, status=503)
+
+    raw = prediction
+    s = str(raw).strip().lower()
+    label = 'eligible' if s in {'true', 'yes', 'y', '1', 'eligible'} else 'not_eligible'
+    return JsonResponse({
+        'success': True,
+        'ml_prediction': label,
+        'raw_prediction': str(raw),
+        'confidence': float(confidence) if confidence is not None else None,
+        'features_used': ['Age', 'Weight_kg', 'Hemoglobin_g_dL', 'Total_Donations'],
+        'disclaimer': 'ML assessment is informational only. Final eligibility is determined by a clinician.',
     })
 
 
