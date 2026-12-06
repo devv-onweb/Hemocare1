@@ -194,7 +194,7 @@ export const PatientDoctors: React.FC = () => {
     setIsChatOpen(true);
     try {
       const res = await axiosClient.get<{ success: boolean; messages: DoctorMessage[] }>(
-        `/user/doctors/${doctor.id}/messages`
+        `/patient/doctors/${doctor.id}/messages`
       );
       if (res.data?.success) {
         setMessages(res.data.messages || []);
@@ -212,7 +212,7 @@ export const PatientDoctors: React.FC = () => {
       const text = messageInput.trim();
       setMessageInput('');
       const res = await axiosClient.post<{ success: boolean; message: DoctorMessage; reply?: DoctorMessage }>(
-        `/user/doctors/${activeChatDoctor.id}/messages`,
+        `/patient/doctors/${activeChatDoctor.id}/messages`,
         {
           message: text,
           doctorName: activeChatDoctor.name,

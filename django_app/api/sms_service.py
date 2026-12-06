@@ -28,6 +28,31 @@ def normalize_phone_number(raw_phone: str) -> str:
     return ''
 
 
+def _resolve_device_id(api_key: str) -> tuple[str, str]:
+    """Return (device_id, error_note). Uses TEXTBEE_DEVICE_ID or picks the first enabled device."""
+    env_device = (os.environ.get('TEXTBEE_DEVICE_ID') or '').strip()
+    if env_device:
+        return env_device, ''
+    try:
+        resp = requests.get(
+            f'{TEXTBEE_BASE_URL}/gateway/devices',
+            headers={'x-api-key': api_key},
+            timeout=6,
+        )
+        if 200 <= resp.status_code < 300:
+            devices = resp.json().get('data') or []
+            if not devices:
+                return '', 'No Android device linked in TextBee account. Install the TextBee app and register your phone.'
+            enabled = [d for d in devices if d.get('enabled', True)]
+            chosen = enabled[0] if enabled else devices[0]
+            if not chosen.get('enabled', True):
+                return '', 'Your linked Android device is disabled in the TextBee app.'
+            return str(chosen.get('_id') or chosen.get('id') or ''), ''
+    except Exception as exc:
+        logger.warning('TextBee device lookup skipped: %s', exc)
+    return '', ''
+
+
 def send_sms(phone_number: str, message: str):
     """
     Send an SMS via TextBee (https://textbee.dev).
@@ -41,13 +66,20 @@ def send_sms(phone_number: str, message: str):
     if not recipient:
         return False, 'No valid recipient phone number'
 
+    device_id, dev_err = _resolve_device_id(api_key)
+    if dev_err:
+        return False, dev_err
+
     payload = {
         'recipients': [recipient],
         'message': message,
     }
-    device_id = (os.environ.get('TEXTBEE_DEVICE_ID') or '').strip()
     if device_id:
         payload['deviceId'] = device_id
+
+    sim_slot = (os.environ.get('TEXTBEE_SIM_SLOT') or '').strip()
+    if sim_slot.isdigit():
+        payload['simSlotIndex'] = int(sim_slot)
 
     try:
         resp = requests.post(
@@ -60,9 +92,16 @@ def send_sms(phone_number: str, message: str):
             timeout=8,
         )
         if 200 <= resp.status_code < 300:
-            return True, 'SMS queued via TextBee'
+            data = {}
+            try:
+                data = resp.json().get('data') or {}
+            except Exception:
+                pass
+            batch_id = data.get('smsBatchId')
+            detail = f'Queued via TextBee (Batch {batch_id})' if batch_id else 'SMS queued via TextBee'
+            return True, detail
         logger.warning('TextBee SMS failed (%s): %s', resp.status_code, resp.text[:200])
-        return False, f'TextBee returned HTTP {resp.status_code}'
+        return False, f'TextBee HTTP {resp.status_code}: {resp.text[:120]}'
     except Exception as exc:
         logger.warning('TextBee SMS request error: %s', exc)
         return False, str(exc)

@@ -25,13 +25,17 @@ urlpatterns = [
     path('patient/medicines/order', views.patient_place_order, name='api_patient_place_order'),
     path('patient/orders', views.patient_orders_list, name='api_patient_orders'),
 
-    # Doctors, Preferred Doctor & Messages
+    # Doctors, Preferred Doctor & Messages (both /patient/* and /user/* aliases)
     path('patient/doctors', views.patient_doctors_list, name='api_patient_doctors'),
     path('patient/doctors/<int:doctor_id>/prefer', views.patient_prefer_doctor, name='api_patient_prefer_doctor'),
     path('patient/doctors/<int:doctor_id>/messages', views.patient_doctor_messages, name='api_patient_doctor_messages'),
+    path('user/doctors', views.patient_doctors_list, name='api_user_doctors'),
+    path('user/doctors/<int:doctor_id>/prefer', views.patient_prefer_doctor, name='api_user_prefer_doctor'),
+    path('user/doctors/<int:doctor_id>/messages', views.patient_doctor_messages, name='api_user_doctor_messages'),
 
     # Consultations & Meetings
     path('patient/meetings', views.patient_meetings, name='api_patient_meetings'),
+    path('user/meetings', views.patient_meetings, name='api_user_meetings'),
 
     # Blood Donation Camps & User Donation Registration
     path('patient/camps', views.patient_camps_list, name='api_patient_camps'),

@@ -1604,5 +1604,5 @@ def auth_test_sms(request):
 
     ok, detail = send_sms(phone_input, f'Hemocare SMS test: notifications are active for {request.user.get_full_name() or request.user.username}.')
     if ok:
-        return JsonResponse({'success': True, 'message': f'SMS sent to {normalize_phone_number(phone_input)} via TextBee!'})
+        return JsonResponse({'success': True, 'message': f'SMS sent to {normalize_phone_number(phone_input)} — {detail}'})
     return JsonResponse({'success': False, 'message': f'Could not send SMS: {detail}'}, status=400)
