@@ -27,8 +27,9 @@ export const PatientProfile: React.FC = () => {
 
   // Form State
   const [fullName, setFullName] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
+  const [testingEmail, setTestingEmail] = useState<boolean>(false);
   const [phone, setPhone] = useState<string>('');
-  const [testingSms, setTestingSms] = useState<boolean>(false);
   const [gender, setGender] = useState<string>('MALE');
   const [dob, setDob] = useState<string>('');
   const [bloodGroup, setBloodGroup] = useState<string>('O_POS');
@@ -52,6 +53,7 @@ export const PatientProfile: React.FC = () => {
     if (!userData) return;
     const p = userData.profile || {};
     setFullName(p.full_name || p.fullName || userData.name || '');
+    setEmail(userData.email || '');
     setPhone(userData.phone || '');
     if (p.gender) setGender(p.gender);
     if (p.dob) {
@@ -100,6 +102,7 @@ export const PatientProfile: React.FC = () => {
 
       const payload = {
         fullName,
+        email,
         phone,
         gender,
         dob: dob ? new Date(dob).toISOString() : null,
@@ -226,10 +229,46 @@ export const PatientProfile: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-2 border-t border-sky-50 flex flex-col sm:flex-row sm:items-end gap-3">
-            <div className="flex-1">
+          <div className="pt-2 border-t border-sky-50 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+              <div className="flex-1">
+                <label htmlFor="profile-email" className="block text-ink-700 font-medium mb-1">
+                  Email Address (for Gmail Alerts & Password Reset)
+                </label>
+                <input
+                  id="profile-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@gmail.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={testingEmail}
+                onClick={async () => {
+                  try {
+                    setTestingEmail(true);
+                    const res = await axiosClient.post<{ success: boolean; message: string }>('/auth/test-email', { email });
+                    toast.success(res.data.message || 'Test email sent!');
+                  } catch (err: any) {
+                    toast.error(err?.response?.data?.message || 'Email failed — check Gmail SMTP settings on Render.');
+                  } finally {
+                    setTestingEmail(false);
+                  }
+                }}
+                className="px-4 py-2.5 rounded-btn bg-sky-50 hover:bg-sky-100 text-river-700 border border-sky-200 font-semibold text-xs transition-calm cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                {testingEmail ? 'Sending...' : 'Send Test Email'}
+              </button>
+            </div>
+
+            <div>
               <label htmlFor="profile-phone" className="block text-ink-700 font-medium mb-1">
-                Mobile Phone Number (for SMS Alerts & Password Reset)
+                Mobile Phone Number
               </label>
               <input
                 id="profile-phone"
@@ -242,24 +281,6 @@ export const PatientProfile: React.FC = () => {
                 className="w-full p-2.5 bg-mist-50 border border-sky-100 rounded-btn text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
               />
             </div>
-            <button
-              type="button"
-              disabled={testingSms}
-              onClick={async () => {
-                try {
-                  setTestingSms(true);
-                  const res = await axiosClient.post<{ success: boolean; message: string }>('/auth/test-sms', { phone });
-                  toast.success(res.data.message || 'Test SMS sent!');
-                } catch (err: any) {
-                  toast.error(err?.response?.data?.message || 'SMS failed — check TextBee key & phone number.');
-                } finally {
-                  setTestingSms(false);
-                }
-              }}
-              className="px-4 py-2.5 rounded-btn bg-sky-50 hover:bg-sky-100 text-river-700 border border-sky-200 font-semibold text-xs transition-calm cursor-pointer disabled:opacity-50"
-            >
-              {testingSms ? 'Sending...' : 'Send Test SMS'}
-            </button>
           </div>
         </div>
 

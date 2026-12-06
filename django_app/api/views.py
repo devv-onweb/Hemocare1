@@ -36,6 +36,7 @@ from .jwt_auth import (
 )
 from .report_analyzer import ReportAnalyzerService
 from .sms_service import send_user_sms, send_sms, normalize_phone_number
+from .email_service import send_user_email, send_email_message, is_smtp_configured
 
 User = get_user_model()
 
@@ -313,23 +314,20 @@ def auth_forgot_password(request):
         return JsonResponse({'success': False, 'message': 'No account found with that email or username.'}, status=404)
 
     token = _make_reset_token(user)
+    email_sent, _ = send_user_email(
+        user,
+        'Hemocare Password Reset Token',
+        (
+            f'Hello {user.first_name or user.username},\n\n'
+            f'Use this one-time 15-minute reset token to set a new password on Hemocare:\n\n'
+            f'{token}\n\n'
+            f'If you did not request this, you can safely ignore this email.'
+        ),
+    )
     sms_sent, _ = send_user_sms(
         user,
         f'Hemocare Password Reset Token (valid 15 min): {token}',
     )
-    email_sent = False
-    if getattr(settings, 'EMAIL_HOST', None) and user.email:
-        try:
-            send_mail(
-                'Hemocare Password Reset Token',
-                f'Use this 15-minute reset token to set a new password:\n\n{token}\n',
-                getattr(settings, 'DEFAULT_FROM_EMAIL', 'no-reply@hemocare.org'),
-                [user.email],
-                fail_silently=False,
-            )
-            email_sent = True
-        except Exception:
-            email_sent = False
 
     raw_email = user.email or user.username
     if '@' in raw_email:
@@ -413,6 +411,13 @@ def auth_profile_update(request):
         user.first_name = parts[0]
         user.last_name = parts[1] if len(parts) > 1 else ''
 
+    if body.get('email'):
+        new_email = body.get('email').strip().lower()
+        if '@' not in new_email:
+            return JsonResponse({'success': False, 'message': 'Please provide a valid email address.'}, status=400)
+        if User.objects.filter(email__iexact=new_email).exclude(id=user.id).exists():
+            return JsonResponse({'success': False, 'message': 'Another account already uses that email address.'}, status=400)
+        user.email = new_email
     if body.get('phone'):
         user.phone = body.get('phone').strip()
     if body.get('city'):
@@ -542,6 +547,11 @@ def patient_place_order(request):
         type='order_status',
         title=f'Medicine Order Placed (ID: #{order.id})',
         message=f'Your order for {len(items)} item(s) totaling ₹{final_amount:.2f} has been verified and placed. Scheduled for cold-chain dispatch.',
+    )
+    send_user_email(
+        request.user,
+        f'Hemocare Pharmacy: Order #{order.id} Confirmed',
+        f'Hello {request.user.get_full_name() or request.user.username},\n\nYour medicine order #{order.id} ({len(items)} item(s), total Rs.{final_amount:.2f}) has been placed for cold-chain delivery to:\n{delivery_address}',
     )
     send_user_sms(
         request.user,
@@ -683,6 +693,11 @@ def patient_doctor_messages(request, doctor_id):
 
         # Real doctor accounts reply personally from the Doctor Dashboard.
         if doctor.user_id:
+            send_email_message(
+                doctor.email or (doctor.user.email if doctor.user else ''),
+                f'Hemocare: New Patient Message from {request.user.get_full_name() or request.user.username}',
+                f'You received a new consultation message on Hemocare:\n\n"{message_text}"\n\nReply from your Doctor Portal: Patient Chats.',
+            )
             return JsonResponse({
                 'success': True,
                 'message': user_msg.to_dict(),
@@ -769,6 +784,17 @@ def patient_meetings(request):
             title=f'Consultation Scheduled with {doctor.name}',
             message=f'Your {mode} consultation is scheduled for {scheduled_at.strftime("%b %d, %Y at %I:%M %p")}. You can join directly from your meetings tab.',
         )
+        send_user_email(
+            request.user,
+            f'Hemocare Consultation Booked with {doctor.name}',
+            f'Hello {request.user.get_full_name() or request.user.username},\n\nYour {mode} consultation with {doctor.name} ({doctor.specialty}) is booked for {scheduled_at.strftime("%d %b %Y at %I:%M %p")}.\n\nNotes: {notes or "None"}',
+        )
+        if doctor.email:
+            send_email_message(
+                doctor.email,
+                f'Hemocare: New {mode} Appointment Request',
+                f'Patient {request.user.get_full_name() or request.user.username} requested a {mode} consultation for {scheduled_at.strftime("%d %b %Y at %I:%M %p")}. Accept or review it in your Doctor Portal.',
+            )
         send_user_sms(
             request.user,
             f'Hemocare: Consultation booked with {doctor.name} ({mode}) on {scheduled_at.strftime("%d %b %Y, %I:%M %p")}.',
@@ -1297,6 +1323,11 @@ def patient_donations_api(request):
                 f'at {camp.name if camp else "Central Blood Bank"} is scheduled.'
             ),
         )
+        send_user_email(
+            user,
+            f'Hemocare Blood Donation Registration #{cert_no}',
+            f'Hello {user.get_full_name() or user.username},\n\nThank you for registering to donate blood ({blood_group}) on {donation_date.strftime("%d %b %Y")} at {camp.name if camp else "Central Blood Bank"}.\nReference ID: {cert_no}',
+        )
         send_user_sms(
             user,
             f'Hemocare: Blood donation #{cert_no} scheduled for {donation_date.strftime("%d %b %Y")} at {camp.name if camp else "Central Blood Bank"}.',
@@ -1463,6 +1494,11 @@ def doctor_appointment_status_api(request, meeting_id):
         title=f'Appointment {new_status.title()} by {doc.name}',
         message=f'{doc.name} has {status_label} your {meeting.mode} consultation scheduled for {meeting.scheduled_at.strftime("%b %d, %Y at %I:%M %p")}.',
     )
+    send_user_email(
+        meeting.patient,
+        f'Hemocare: Appointment {new_status.title()} by {doc.name}',
+        f'Hello {meeting.patient.get_full_name() or meeting.patient.username},\n\n{doc.name} has {status_label} your {meeting.mode} consultation for {meeting.scheduled_at.strftime("%d %b %Y at %I:%M %p")}.\nJoin/Meeting Link: {meeting.join_link}',
+    )
     send_user_sms(
         meeting.patient,
         f'Hemocare: {doc.name} {status_label} your {meeting.mode} consultation for {meeting.scheduled_at.strftime("%d %b %Y, %I:%M %p")}.',
@@ -1578,6 +1614,11 @@ def doctor_patient_chat_api(request, patient_id):
             title=f'New Message from {doc.name}',
             message=text[:140],
         )
+        send_user_email(
+            patient,
+            f'Hemocare: New Message from {doc.name}',
+            f'Hello {patient.get_full_name() or patient.username},\n\n{doc.name} sent you a message:\n\n"{text}"\n\nOpen your Appointments page on Hemocare to reply.',
+        )
         send_user_sms(patient, f'Hemocare message from {doc.name}: {text[:110]}')
 
         return JsonResponse({
@@ -1586,6 +1627,30 @@ def doctor_patient_chat_api(request, patient_id):
         }, status=201)
 
     return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+@jwt_required
+def auth_test_email(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        body = {}
+
+    target_email = (body.get('email') or request.user.email or '').strip()
+    if not target_email or '@' not in target_email:
+        return JsonResponse({'success': False, 'message': 'Please enter a valid email address.'}, status=400)
+
+    ok, detail = send_email_message(
+        target_email,
+        'Hemocare Gmail Notification Test',
+        f'Hello {request.user.get_full_name() or request.user.username},\n\nYour Hemocare Gmail notification alerts are active and working properly!',
+    )
+    if ok:
+        return JsonResponse({'success': True, 'message': detail})
+    return JsonResponse({'success': False, 'message': f'Could not send email: {detail}'}, status=400)
 
 
 @csrf_exempt

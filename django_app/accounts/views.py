@@ -136,8 +136,19 @@ def forgot_password_view(request):
                 signer = signing.TimestampSigner(salt='hemocare-password-reset')
                 reset_token = signer.sign_object({'uid': user.id, 'fp': pw_fp})
                 masked_account = user.email or user.username
+                from api.email_service import send_user_email
+                sent_ok, _ = send_user_email(
+                    user,
+                    'Hemocare Password Reset Token',
+                    f'Use this 15-minute reset token to set a new password:\n\n{reset_token}\n',
+                )
                 step = 'reset'
-                messages.info(request, "One-time 15-minute reset token generated. Enter your new password below.")
+                messages.info(
+                    request,
+                    "Reset token emailed to your inbox. Enter it with your new password below."
+                    if sent_ok
+                    else "One-time 15-minute reset token generated. Enter your new password below.",
+                )
         elif action == 'reset':
             step = 'reset'
             token = (request.POST.get('token') or '').strip()
