@@ -207,15 +207,38 @@ def seed_api():
             'blood_group': 'O_NEG',
             'city': 'Pune',
             'is_staff': True,
-            'is_superuser': True,
+            'is_superuser': False,
         }
     )
     admin_user.set_password('AdminPassword123!')
     admin_user.role = 'ADMIN'
     admin_user.is_staff = True
-    admin_user.is_superuser = True
+    admin_user.is_superuser = False
     admin_user.save()
     print("[OK] Demo Admin: admin@bloodbank.org / AdminPassword123!")
+
+    # 2b. Seed Dedicated Super User (superuser@hemocare.org / SuperUserPassword123!)
+    super_user, _ = User.objects.get_or_create(
+        email='superuser@hemocare.org',
+        defaults={
+            'username': 'system_superuser',
+            'first_name': 'System',
+            'last_name': 'SuperUser',
+            'role': 'ADMIN',
+            'phone': '+91 98220 99000',
+            'blood_group': 'O_POS',
+            'city': 'Pune',
+            'is_staff': True,
+            'is_superuser': True,
+        }
+    )
+    super_user.set_password('SuperUserPassword123!')
+    super_user.role = 'ADMIN'
+    super_user.is_staff = True
+    super_user.is_superuser = True
+    super_user.save()
+    UserProfile.objects.get_or_create(user=super_user)
+    print("[OK] Demo Super User: superuser@hemocare.org / SuperUserPassword123!")
 
     # 3. Seed Hospital (hospital@aiims.edu / HospitalPassword123!)
     hosp_user, _ = User.objects.get_or_create(

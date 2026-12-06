@@ -128,6 +128,9 @@ def format_user_data(user):
         'name': user.get_full_name() or user.username,
         'email': user.email,
         'role': user.role,
+        'is_superuser': bool(user.is_superuser),
+        'is_staff': bool(user.is_staff),
+        'last_login': user.last_login.isoformat() if user.last_login else None,
         'phone': user.phone or '+91 98220 00000',
         'blood_group': user.blood_group or 'O_POS',
         'profile': format_user_profile(user),
@@ -215,6 +218,7 @@ def auth_register(request):
         city=body.get('city') or 'Pune',
     )
     user.set_password(password)
+    user.last_login = timezone.now()
     user.save()
 
     # User profile fields
@@ -282,6 +286,11 @@ def auth_login(request):
 
     if not user or not user.check_password(password):
         return JsonResponse({'success': False, 'message': 'Invalid email address or password.'}, status=401)
+    if not user.is_active:
+        return JsonResponse({'success': False, 'message': 'This account is suspended. Contact Super User.'}, status=403)
+
+    user.last_login = timezone.now()
+    user.save(update_fields=['last_login'])
 
     token = generate_jwt_token(user)
     return JsonResponse({
@@ -2610,3 +2619,168 @@ def hospital_camps_api(request):
         }, status=201)
 
     return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+# =====================================================================
+# 15. SUPER USER SYSTEM CONSOLE APIS
+# =====================================================================
+def _require_superuser(user):
+    return bool(user and user.is_authenticated and user.is_superuser)
+
+
+@jwt_required
+def superuser_dashboard_api(request):
+    """Complete system visibility: logged-in users/hospitals, hospital directory, user registry, backend stats."""
+    if not _require_superuser(request.user):
+        return JsonResponse({'success': False, 'message': 'Super User privileges required.'}, status=403)
+
+    ml_engine.load_models()
+    _sync_doctor_users()
+    sync_inventory_counts()
+
+    all_users = list(User.objects.select_related('profile').order_by('-created_at'))
+    all_docs = list(DoctorEntity.objects.all())
+    all_reqs = list(BloodRequest.objects.select_related('requester').order_by('-created_at'))
+    all_donations = list(Donation.objects.select_related('donor', 'camp').order_by('-created_at'))
+    all_reports = list(PatientReport.objects.select_related('user').order_by('-created_at'))
+
+    hospitals_list = []
+    users_list = []
+    logged_in_hospitals = []
+    logged_in_users = []
+
+    for u in all_users:
+        prof = getattr(u, 'profile', None)
+        last_login_iso = u.last_login.isoformat() if u.last_login else None
+        date_joined_iso = u.date_joined.isoformat() if u.date_joined else None
+
+        if u.role == 'HOSPITAL':
+            hosp_name = _resolve_hospital_name(u)
+            docs_count = sum(1 for d in all_docs if _hospital_matches(hosp_name, d.hospital_name))
+            reqs_count = sum(1 for r in all_reqs if _hospital_matches(hosp_name, r.hospital_name))
+            pending_count = sum(
+                1 for r in all_reqs if _hospital_matches(hosp_name, r.hospital_name) and r.status == 'PENDING'
+            )
+            hosp_row = {
+                'id': str(u.id),
+                'username': u.username,
+                'hospital_name': hosp_name,
+                'gst_number': prof.gst_number if prof else '',
+                'hospital_specialization': prof.hospital_specialization if prof else '',
+                'email': u.email,
+                'phone': u.phone or '',
+                'city': u.city or '',
+                'address': prof.address if prof else '',
+                'is_active': u.is_active,
+                'last_login': last_login_iso,
+                'date_joined': date_joined_iso,
+                'doctors_count': docs_count,
+                'requests_count': reqs_count,
+                'pending_requests_count': pending_count,
+            }
+            hospitals_list.append(hosp_row)
+            if u.last_login:
+                logged_in_hospitals.append(hosp_row)
+        else:
+            rep_count = sum(1 for r in all_reports if r.user_id == u.id)
+            don_count = sum(1 for d in all_donations if d.donor_id == u.id)
+            user_row = {
+                'id': str(u.id),
+                'username': u.username,
+                'name': u.get_full_name() or u.username,
+                'email': u.email,
+                'role': u.role,
+                'is_superuser': u.is_superuser,
+                'is_active': u.is_active,
+                'blood_group': u.blood_group or '',
+                'phone': u.phone or '',
+                'city': u.city or '',
+                'bmi': prof.bmi if prof else None,
+                'reports_count': rep_count,
+                'donations_count': don_count,
+                'last_login': last_login_iso,
+                'date_joined': date_joined_iso,
+            }
+            users_list.append(user_row)
+            if u.last_login:
+                logged_in_users.append(user_row)
+
+    logged_in_hospitals.sort(key=lambda x: x['last_login'] or '', reverse=True)
+    logged_in_users.sort(key=lambda x: x['last_login'] or '', reverse=True)
+
+    table_counts = {
+        'users_total': len(users_list),
+        'hospitals_total': len(hospitals_list),
+        'doctors_total': len(all_docs),
+        'blood_inventory_groups': BloodInventory.objects.count(),
+        'blood_units_available': BloodUnit.objects.filter(status='AVAILABLE').count(),
+        'blood_requests_total': len(all_reqs),
+        'donations_total': len(all_donations),
+        'blood_camps_total': BloodCamp.objects.count(),
+        'lab_reports_total': len(all_reports),
+        'meetings_total': PatientMeeting.objects.count(),
+        'medicine_orders_total': MedicineOrderRecord.objects.count(),
+        'notifications_total': Notification.objects.count(),
+        'chat_sessions_total': ChatSession.objects.count(),
+        'chat_messages_total': ChatMessage.objects.count(),
+    }
+
+    symptom_classes = (
+        len(getattr(ml_engine.SYMPTOM_MODEL, 'classes_', []))
+        if ml_engine.SYMPTOM_MODEL is not None
+        else 0
+    )
+
+    return JsonResponse({
+        'success': True,
+        'backend_info': {
+            'database_engine': connection.vendor,
+            'debug_mode': bool(settings.DEBUG),
+            'timezone': settings.TIME_ZONE,
+            'django_timestamp': timezone.now().isoformat(),
+            'ml_blood_model_loaded': ml_engine.BLOOD_MODEL is not None,
+            'ml_symptom_model_loaded': ml_engine.SYMPTOM_MODEL is not None,
+            'ml_symptom_classes': symptom_classes,
+            'table_counts': table_counts,
+        },
+        'logged_in_hospitals': logged_in_hospitals,
+        'logged_in_users': logged_in_users,
+        'hospitals_list': hospitals_list,
+        'users_list': users_list,
+        'recent_requests': [_serialize_hospital_request(r, request.user) for r in all_reqs[:15]],
+        'recent_donations': [
+            {
+                'id': str(d.id),
+                'donor_name': d.donor.get_full_name() or d.donor.username,
+                'blood_group': d.blood_group,
+                'units_donated': d.units_donated,
+                'donation_date': d.donation_date.isoformat(),
+                'status': d.status,
+            }
+            for d in all_donations[:15]
+        ],
+    })
+
+
+@csrf_exempt
+@jwt_required
+def superuser_toggle_user_active_api(request, user_id):
+    """Activate or suspend any user or hospital account."""
+    if request.method not in ('POST', 'PATCH'):
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    if not _require_superuser(request.user):
+        return JsonResponse({'success': False, 'message': 'Super User privileges required.'}, status=403)
+
+    target = User.objects.filter(id=user_id).first()
+    if not target:
+        return JsonResponse({'success': False, 'message': 'Account not found.'}, status=404)
+    if str(target.id) == str(request.user.id):
+        return JsonResponse({'success': False, 'message': 'Cannot suspend your own active Super User account.'}, status=400)
+
+    target.is_active = not target.is_active
+    target.save(update_fields=['is_active'])
+    return JsonResponse({
+        'success': True,
+        'is_active': target.is_active,
+        'message': f"Account '{target.email}' is now {'Active' if target.is_active else 'Suspended'}.",
+    })

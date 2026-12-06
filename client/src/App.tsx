@@ -12,6 +12,7 @@ import ChatbotWidget from './components/ChatbotWidget.js';
 import UserLayout from './components/user/UserLayout.js';
 import DoctorLayout from './components/doctor/DoctorLayout.js';
 import HospitalLayout from './components/hospital/HospitalLayout.js';
+import SuperUserLayout from './components/superuser/SuperUserLayout.js';
 
 // Auth Pages
 import PatientLogin from './pages/PatientLogin.js';
@@ -47,6 +48,9 @@ import HospitalDoctors from './pages/hospital/HospitalDoctors.js';
 import HospitalOperations from './pages/hospital/HospitalOperations.js';
 import HospitalProfile from './pages/hospital/HospitalProfile.js';
 
+// Dedicated Super User System Console
+import SuperUserDashboard from './pages/superuser/SuperUserDashboard.js';
+
 const AppContent: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-slate-100 dark:bg-slate-950 text-slate-850 dark:text-slate-100 transition-colors duration-200">
@@ -79,6 +83,17 @@ const AppContent: React.FC = () => {
               <Route path="chats" element={<DoctorChats />} />
               <Route path="patients" element={<DoctorPatients />} />
               <Route path="profile" element={<DoctorProfile />} />
+            </Route>
+          </Route>
+
+          {/* Dedicated SUPER USER System Console */}
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN']} requireSuperuser={true} />}>
+            <Route path="/superuser" element={<SuperUserLayout />}>
+              <Route index element={<Navigate to="/superuser/dashboard" replace />} />
+              <Route path="dashboard" element={<SuperUserDashboard />} />
+              <Route path="hospitals" element={<SuperUserDashboard />} />
+              <Route path="users" element={<SuperUserDashboard />} />
+              <Route path="backend" element={<SuperUserDashboard />} />
             </Route>
           </Route>
 

@@ -31,12 +31,13 @@ export const PatientLogin: React.FC = () => {
 
   // If already authenticated, redirect to role dashboard
   if (isAuthenticated && user) {
-    const dest =
-      user.role === 'DOCTOR'
-        ? '/doctor/dashboard'
-        : user.role === 'HOSPITAL' || user.role === 'ADMIN'
-        ? '/hospital/dashboard'
-        : '/patient/dashboard';
+    const dest = user.is_superuser
+      ? '/superuser/dashboard'
+      : user.role === 'DOCTOR'
+      ? '/doctor/dashboard'
+      : user.role === 'HOSPITAL' || user.role === 'ADMIN'
+      ? '/hospital/dashboard'
+      : '/patient/dashboard';
     return <Navigate to={dest} replace />;
   }
 
@@ -49,12 +50,13 @@ export const PatientLogin: React.FC = () => {
       const loggedInUser = await login(email, password);
       toast.success('Welcome back!', { id: 'login-success' });
       const from = (location.state as any)?.from?.pathname;
-      const defaultPath =
-        loggedInUser?.role === 'DOCTOR'
-          ? '/doctor/dashboard'
-          : loggedInUser?.role === 'HOSPITAL' || loggedInUser?.role === 'ADMIN'
-          ? '/hospital/dashboard'
-          : '/patient/dashboard';
+      const defaultPath = loggedInUser?.is_superuser
+        ? '/superuser/dashboard'
+        : loggedInUser?.role === 'DOCTOR'
+        ? '/doctor/dashboard'
+        : loggedInUser?.role === 'HOSPITAL' || loggedInUser?.role === 'ADMIN'
+        ? '/hospital/dashboard'
+        : '/patient/dashboard';
       navigate(from || defaultPath, { replace: true });
     } catch (err: any) {
       const msg = err.message || 'Authentication failed. Please check your email and password.';

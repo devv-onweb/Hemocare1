@@ -23,21 +23,23 @@ export const Navbar: React.FC = () => {
     navigate('/login');
   };
 
-  const dashboardPath =
-    user?.role === 'DOCTOR'
-      ? '/doctor/dashboard'
-      : user?.role === 'HOSPITAL' || user?.role === 'ADMIN'
-      ? '/hospital/dashboard'
-      : '/patient/dashboard';
+  const dashboardPath = user?.is_superuser
+    ? '/superuser/dashboard'
+    : user?.role === 'DOCTOR'
+    ? '/doctor/dashboard'
+    : user?.role === 'HOSPITAL' || user?.role === 'ADMIN'
+    ? '/hospital/dashboard'
+    : '/patient/dashboard';
 
-  const roleLabel =
-    user?.role === 'DOCTOR'
-      ? 'Doctor'
-      : user?.role === 'HOSPITAL'
-      ? 'Hospital'
-      : user?.role === 'ADMIN'
-      ? 'Admin'
-      : 'Patient';
+  const roleLabel = user?.is_superuser
+    ? 'Super User'
+    : user?.role === 'DOCTOR'
+    ? 'Doctor'
+    : user?.role === 'HOSPITAL'
+    ? 'Hospital'
+    : user?.role === 'ADMIN'
+    ? 'Admin'
+    : 'Patient';
 
   return (
     <nav className="bg-white/85 backdrop-blur-md border-b border-sky-100/80 sticky top-0 z-50 transition-calm">
@@ -61,7 +63,9 @@ export const Navbar: React.FC = () => {
                 >
                   <LayoutDashboard className="w-4 h-4" />
                   <span>
-                    {user.role === 'DOCTOR'
+                    {user.is_superuser
+                      ? 'Super User Console'
+                      : user.role === 'DOCTOR'
                       ? 'Doctor Portal'
                       : user.role === 'HOSPITAL' || user.role === 'ADMIN'
                       ? 'Hospital Portal'

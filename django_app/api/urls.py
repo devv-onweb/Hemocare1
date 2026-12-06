@@ -96,4 +96,8 @@ urlpatterns = [
     path('hospital/donations/<int:donation_id>/approve', views.hospital_donation_action_api, {'action': 'approve'}, name='api_hospital_donation_approve'),
     path('hospital/donations/<int:donation_id>/reject', views.hospital_donation_action_api, {'action': 'reject'}, name='api_hospital_donation_reject'),
     path('hospital/camps', views.hospital_camps_api, name='api_hospital_camps'),
+
+    # Super User System Console Endpoints
+    path('superuser/dashboard', views.superuser_dashboard_api, name='api_superuser_dashboard'),
+    path('superuser/users/<int:user_id>/toggle-active', views.superuser_toggle_user_active_api, name='api_superuser_toggle_user_active'),
 ]

@@ -26,4 +26,23 @@ if not User.objects.filter(email="user@hemocare.org").exists():
     seed_api_data.seed_api()
 else:
     print("[SKIP] API seed data already present.")
+
+if not User.objects.filter(email="superuser@hemocare.org").exists():
+    su, _ = User.objects.get_or_create(
+        email="superuser@hemocare.org",
+        defaults={
+            "username": "system_superuser",
+            "first_name": "System",
+            "last_name": "SuperUser",
+            "role": "ADMIN",
+            "is_staff": True,
+            "is_superuser": True,
+        },
+    )
+    su.set_password("SuperUserPassword123!")
+    su.role = "ADMIN"
+    su.is_staff = True
+    su.is_superuser = True
+    su.save()
+    print("[OK] Seeded superuser@hemocare.org")
 EOF

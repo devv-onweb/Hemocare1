@@ -52,6 +52,9 @@ export interface UserProfile {
   id: string;
   user_id: string;
   full_name: string;
+  hospital_name?: string;
+  gst_number?: string;
+  hospital_specialization?: string;
   dob?: string | null;
   gender?: string | null;
   weight_kg?: number | null;
@@ -74,6 +77,9 @@ export interface User {
   name: string;
   email: string;
   role: Role;
+  is_superuser?: boolean;
+  is_staff?: boolean;
+  last_login?: string | null;
   phone?: string | null;
   blood_group?: BloodGroup | string | null;
   profile?: UserProfile | null;
