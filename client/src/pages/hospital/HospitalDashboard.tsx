@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   PackageCheck,
   Plus,
+  PackagePlus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosClient from '../../api/axiosClient.js';
@@ -184,6 +185,13 @@ export const HospitalDashboard: React.FC = () => {
               <span>{showCreateHospital ? 'Close Hospital Form' : 'Create Hospital Account'}</span>
             </button>
           )}
+          <Link
+            to="/hospital/inventory"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-btn bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-soft transition-calm"
+          >
+            <PackagePlus className="w-3.5 h-3.5" />
+            <span>Add Blood Inventory</span>
+          </Link>
           <Link
             to="/hospital/doctors"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-btn bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold shadow-soft transition-calm"
@@ -475,9 +483,18 @@ export const HospitalDashboard: React.FC = () => {
 
       {/* Blood Inventory Snapshot */}
       <section className="calm-card p-5 space-y-3">
-        <h2 className="text-sm font-heading font-semibold text-ink-900">
-          Blood Bank Stock Overview (FEFO Units)
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-heading font-semibold text-ink-900">
+            Blood Bank Stock Overview (FEFO Units)
+          </h2>
+          <Link
+            to="/hospital/inventory"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700"
+          >
+            <span>+ Add / Manage Inventory</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
           {inventory.map((item) => (
             <div

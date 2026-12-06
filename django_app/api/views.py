@@ -2,7 +2,7 @@ import json
 import random
 import hashlib
 import uuid
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from django.conf import settings
 from django.core import signing
 from django.core.mail import send_mail
@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from accounts.models import UserProfile
 from pharmacy.models import Medicine as PharmacyMedicine, MedicineCategory
-from bloodbank.models import BloodInventory, BloodCamp, BloodRequest, BloodUnit, Donation
+from bloodbank.models import BloodInventory, BloodCamp, BloodRequest, BloodUnit, Donation, sync_inventory_counts
 from chatbot.models import ChatSession, ChatMessage
 
 from .models import (
@@ -2320,5 +2320,293 @@ def hospital_doctor_detail_api(request, doctor_id):
         doc_name = doc.name
         doc.delete()
         return JsonResponse({'success': True, 'message': f'{doc_name} removed from hospital roster.'})
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+@jwt_required
+def hospital_inventory_api(request):
+    """Hospital & Admin blood stock management + traceable FEFO blood unit creation."""
+    if not _require_hospital_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Hospital or Admin access required.'}, status=403)
+
+    my_hospital = _resolve_hospital_name(request.user) or 'Central Blood Bank'
+
+    if request.method == 'GET':
+        sync_inventory_counts()
+        invs = BloodInventory.objects.all().order_by('blood_group')
+        inventory_data = [
+            {
+                'blood_group': i.blood_group,
+                'units_available': i.units_available,
+                'critical_threshold': i.critical_threshold,
+                'status': i.get_status(),
+            }
+            for i in invs
+        ]
+        fefo_units = BloodUnit.objects.filter(
+            status='AVAILABLE', expiry_date__gte=date.today()
+        ).order_by('expiry_date', 'id')[:30]
+        units_data = [
+            {
+                'id': str(u.id),
+                'unit_code': str(u.unit_code)[:12].upper(),
+                'blood_group': u.blood_group,
+                'collected_date': u.collected_date.isoformat(),
+                'expiry_date': u.expiry_date.isoformat(),
+                'days_left': u.days_until_expiry(),
+                'storage_location': u.storage_location,
+                'status': u.status,
+            }
+            for u in fefo_units
+        ]
+        return JsonResponse({
+            'success': True,
+            'hospital_name': my_hospital,
+            'inventory': inventory_data,
+            'fefo_units': units_data,
+        })
+
+    if request.method == 'POST':
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        valid_groups = {'A_POS', 'A_NEG', 'B_POS', 'B_NEG', 'AB_POS', 'AB_NEG', 'O_POS', 'O_NEG'}
+        blood_group = (body.get('blood_group') or '').strip().upper()
+        if blood_group not in valid_groups:
+            return JsonResponse({'success': False, 'message': 'Valid blood_group is required.'}, status=400)
+
+        try:
+            units = int(body.get('units', 1))
+        except (TypeError, ValueError):
+            return JsonResponse({'success': False, 'message': 'Units must be a whole number.'}, status=400)
+
+        if units < 1 or units > 50:
+            return JsonResponse({'success': False, 'message': 'Units must be between 1 and 50 per batch.'}, status=400)
+
+        raw_collected = body.get('collected_date')
+        try:
+            collected_date = (
+                datetime.strptime(str(raw_collected)[:10], '%Y-%m-%d').date()
+                if raw_collected
+                else date.today()
+            )
+        except Exception:
+            collected_date = date.today()
+
+        raw_expiry = body.get('expiry_date')
+        try:
+            expiry_date = (
+                datetime.strptime(str(raw_expiry)[:10], '%Y-%m-%d').date()
+                if raw_expiry
+                else collected_date + timedelta(days=42)
+            )
+        except Exception:
+            expiry_date = collected_date + timedelta(days=42)
+
+        if expiry_date < date.today():
+            return JsonResponse({'success': False, 'message': 'Expiry date cannot be in the past.'}, status=400)
+
+        storage_location = (body.get('storage_location') or f'{my_hospital} Cold Bay').strip()
+
+        for _ in range(units):
+            BloodUnit.objects.create(
+                blood_group=blood_group,
+                collected_date=collected_date,
+                expiry_date=expiry_date,
+                storage_location=storage_location,
+                status='AVAILABLE',
+            )
+
+        sync_inventory_counts()
+        inv = BloodInventory.objects.filter(blood_group=blood_group).first()
+        return JsonResponse({
+            'success': True,
+            'message': f'Added {units} traceable unit(s) of {blood_group} to FEFO cold storage.',
+            'blood_group': blood_group,
+            'units_available': inv.units_available if inv else units,
+        }, status=201)
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+
+
+@jwt_required
+def hospital_donations_api(request):
+    """List donor registrations for Hospital/Admin verification."""
+    if not _require_hospital_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Hospital or Admin access required.'}, status=403)
+
+    qs = Donation.objects.select_related('donor', 'camp').order_by('-created_at')[:50]
+    items = [
+        {
+            'id': str(d.id),
+            'donor_name': d.donor.get_full_name() or d.donor.username,
+            'donor_email': d.donor.email,
+            'blood_group': d.blood_group,
+            'units_donated': d.units_donated,
+            'donation_date': d.donation_date.isoformat(),
+            'camp_name': d.camp.name if d.camp else 'Walk-In Blood Bank',
+            'hemoglobin_level': d.hemoglobin_level,
+            'status': d.status,
+            'certificate_number': d.certificate_number,
+        }
+        for d in qs
+    ]
+    return JsonResponse({'success': True, 'donations': items})
+
+
+@csrf_exempt
+@jwt_required
+def hospital_donation_action_api(request, donation_id, action):
+    """Approve (credit FEFO stock) or defer/reject a donor registration."""
+    if request.method not in ('POST', 'PUT', 'PATCH'):
+        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+    if not _require_hospital_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Hospital or Admin access required.'}, status=403)
+
+    donation = Donation.objects.select_related('donor', 'camp').filter(id=donation_id).first()
+    if not donation:
+        return JsonResponse({'success': False, 'message': 'Donation record not found.'}, status=404)
+
+    my_hospital = _resolve_hospital_name(request.user) or 'Hemocare Blood Bank'
+
+    if action == 'approve':
+        if donation.status == 'COMPLETED':
+            return JsonResponse({'success': False, 'message': 'Donation is already completed.'}, status=400)
+
+        donation.status = 'COMPLETED'
+        donation.verified_by = request.user
+        donation.save(update_fields=['status', 'verified_by'])
+
+        for _ in range(donation.units_donated):
+            BloodUnit.objects.create(
+                blood_group=donation.blood_group,
+                collected_date=donation.donation_date,
+                expiry_date=donation.donation_date + timedelta(days=42),
+                donor=donation.donor,
+                camp=donation.camp,
+                status='AVAILABLE',
+                storage_location=f'{my_hospital} Cold Bay',
+            )
+        sync_inventory_counts()
+
+        prof, _ = UserProfile.objects.get_or_create(user=donation.donor)
+        prof.last_donation_date = donation.donation_date
+        prof.save(update_fields=['last_donation_date'])
+
+        Notification.objects.create(
+            patient=donation.donor,
+            type='camp_alert',
+            title='Blood Donation Verified & Stock Credited',
+            message=f'Thank you! Your {donation.blood_group} donation ({donation.certificate_number}) was verified by {my_hospital}.',
+        )
+        send_user_email(
+            donation.donor,
+            f'Hemocare Donation Certificate #{donation.certificate_number}',
+            f'Hello {donation.donor.get_full_name() or donation.donor.username},\n\nYour blood donation ({donation.blood_group}) has been verified and added to cold storage by {my_hospital}. Certificate ID: {donation.certificate_number}.',
+        )
+        return JsonResponse({
+            'success': True,
+            'message': f'Donation verified! +{donation.units_donated} unit(s) of {donation.blood_group} added to FEFO stock.',
+        })
+
+    if action == 'reject':
+        if donation.status == 'COMPLETED':
+            return JsonResponse({'success': False, 'message': 'Completed donations cannot be deferred.'}, status=400)
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = {}
+        reason = (body.get('rejection_reason') or '').strip() or 'Deferred during clinical screening.'
+        donation.status = 'REJECTED'
+        donation.rejection_reason = reason
+        donation.verified_by = request.user
+        donation.save(update_fields=['status', 'rejection_reason', 'verified_by'])
+        return JsonResponse({'success': True, 'message': 'Donation deferred/rejected.'})
+
+    return JsonResponse({'success': False, 'message': 'Unsupported action.'}, status=400)
+
+
+@csrf_exempt
+@jwt_required
+def hospital_camps_api(request):
+    """List or create Blood Donation Camps from Hospital/Admin portal."""
+    if not _require_hospital_or_admin(request.user):
+        return JsonResponse({'success': False, 'message': 'Hospital or Admin access required.'}, status=403)
+
+    my_hospital = _resolve_hospital_name(request.user) or 'Hemocare Partner Hospital'
+
+    if request.method == 'GET':
+        camps = BloodCamp.objects.all().order_by('-date')
+        return JsonResponse({
+            'success': True,
+            'camps': [
+                {
+                    'id': str(c.id),
+                    'name': c.name,
+                    'organizer': c.organizer,
+                    'city': c.city,
+                    'address': c.address,
+                    'date': c.date.isoformat(),
+                    'start_time': c.start_time,
+                    'end_time': c.end_time,
+                    'contact': c.contact,
+                    'target_units': c.target_units,
+                    'registered_count': c.registered_donors.count(),
+                }
+                for c in camps
+            ],
+        })
+
+    if request.method == 'POST':
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            body = request.POST.dict()
+
+        name = (body.get('name') or '').strip()
+        address = (body.get('address') or '').strip()
+        city = (body.get('city') or request.user.city or 'Pune').strip()
+        organizer = (body.get('organizer') or my_hospital).strip()
+        contact = (body.get('contact') or request.user.phone or '+91-98220-11223').strip()
+        raw_date = body.get('date')
+        try:
+            camp_date = datetime.strptime(str(raw_date)[:10], '%Y-%m-%d').date() if raw_date else date.today() + timedelta(days=7)
+        except Exception:
+            return JsonResponse({'success': False, 'message': 'Valid camp date (YYYY-MM-DD) is required.'}, status=400)
+
+        if not name or not address:
+            return JsonResponse({'success': False, 'message': 'Camp name and address are required.'}, status=400)
+
+        try:
+            target_units = max(10, int(body.get('target_units', 100)))
+        except (TypeError, ValueError):
+            target_units = 100
+
+        camp = BloodCamp.objects.create(
+            name=name,
+            organizer=organizer,
+            city=city,
+            address=address,
+            date=camp_date,
+            start_time=(body.get('start_time') or '09:00 AM').strip(),
+            end_time=(body.get('end_time') or '05:00 PM').strip(),
+            contact=contact,
+            target_units=target_units,
+        )
+        return JsonResponse({
+            'success': True,
+            'message': f'Blood donation camp "{camp.name}" published.',
+            'camp': {
+                'id': str(camp.id),
+                'name': camp.name,
+                'organizer': camp.organizer,
+                'city': camp.city,
+                'date': camp.date.isoformat(),
+            },
+        }, status=201)
 
     return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)

@@ -91,4 +91,9 @@ urlpatterns = [
     path('hospital/requests/<int:req_id>/reject', views.hospital_request_action_api, {'action': 'reject'}, name='api_hospital_request_reject'),
     path('hospital/doctors', views.hospital_doctors_api, name='api_hospital_doctors'),
     path('hospital/doctors/<int:doctor_id>', views.hospital_doctor_detail_api, name='api_hospital_doctor_detail'),
+    path('hospital/inventory', views.hospital_inventory_api, name='api_hospital_inventory'),
+    path('hospital/donations', views.hospital_donations_api, name='api_hospital_donations'),
+    path('hospital/donations/<int:donation_id>/approve', views.hospital_donation_action_api, {'action': 'approve'}, name='api_hospital_donation_approve'),
+    path('hospital/donations/<int:donation_id>/reject', views.hospital_donation_action_api, {'action': 'reject'}, name='api_hospital_donation_reject'),
+    path('hospital/camps', views.hospital_camps_api, name='api_hospital_camps'),
 ]

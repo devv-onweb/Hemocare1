@@ -41,8 +41,10 @@ import DoctorProfile from './pages/doctor/DoctorProfile.js';
 
 // Dedicated Hospital & Admin Feature Pages
 import HospitalDashboard from './pages/hospital/HospitalDashboard.js';
+import HospitalInventory from './pages/hospital/HospitalInventory.js';
 import HospitalRequests from './pages/hospital/HospitalRequests.js';
 import HospitalDoctors from './pages/hospital/HospitalDoctors.js';
+import HospitalOperations from './pages/hospital/HospitalOperations.js';
 import HospitalProfile from './pages/hospital/HospitalProfile.js';
 
 const AppContent: React.FC = () => {
@@ -85,8 +87,10 @@ const AppContent: React.FC = () => {
             <Route path="/hospital" element={<HospitalLayout />}>
               <Route index element={<Navigate to="/hospital/dashboard" replace />} />
               <Route path="dashboard" element={<HospitalDashboard />} />
+              <Route path="inventory" element={<HospitalInventory />} />
               <Route path="requests" element={<HospitalRequests />} />
               <Route path="doctors" element={<HospitalDoctors />} />
+              <Route path="operations" element={<HospitalOperations />} />
               <Route path="profile" element={<HospitalProfile />} />
             </Route>
           </Route>

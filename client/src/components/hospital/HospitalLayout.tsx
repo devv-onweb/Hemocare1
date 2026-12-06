@@ -10,6 +10,8 @@ import {
   X,
   ShieldCheck,
   MapPin,
+  PackagePlus,
+  HeartHandshake,
 } from 'lucide-react';
 import Logo from '../Logo.js';
 import { useAuth } from '../../context/AuthContext.js';
@@ -44,8 +46,10 @@ export const HospitalLayout: React.FC = () => {
 
   const navItems = [
     { label: 'Command Dashboard', path: '/hospital/dashboard', icon: Building2 },
+    { label: 'Blood Inventory', path: '/hospital/inventory', icon: PackagePlus },
     { label: 'Blood Requests', path: '/hospital/requests', icon: Droplet },
     { label: 'Hospital Doctors', path: '/hospital/doctors', icon: Stethoscope },
+    { label: 'Donors & Camps', path: '/hospital/operations', icon: HeartHandshake },
     { label: 'Hospital Settings', path: '/hospital/profile', icon: Settings },
   ];
 
