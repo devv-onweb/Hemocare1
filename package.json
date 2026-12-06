@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "build": "npm --prefix client install && npm --prefix client run build",
-    "dev:client": "npm --prefix client run dev"
+    "dev:client": "npm --prefix client run dev",
+    "dev:backend": "cd django_app && python manage.py runserver 127.0.0.1:8000",
+    "test:backend": "cd django_app && python manage.py check && python test_api_endpoints.py"
   }
 }

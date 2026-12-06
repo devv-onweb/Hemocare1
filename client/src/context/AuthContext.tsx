@@ -139,7 +139,22 @@ const DEMO_USERS: Record<string, { user: User; pass: string }> = {
     },
   },
 
-  // 4. Donor Demo Accounts
+  // 4. Doctor Demo Account
+  'dr.sharma@hemocare.org': {
+    pass: 'doctor123',
+    user: {
+      id: 'doc-sharma-01',
+      name: 'Rajesh Sharma',
+      email: 'dr.sharma@hemocare.org',
+      role: 'DOCTOR',
+      phone: '+91-98221-44556',
+      blood_group: 'B_POS',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+  },
+
+  // 5. Donor Demo Accounts
   'donor.aarav@example.com': {
     pass: 'DonorPassword123!',
     user: {

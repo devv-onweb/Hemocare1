@@ -15,7 +15,7 @@ import {
   Droplet,
 } from 'lucide-react';
 
-type StaffLoginTab = 'HOSPITAL' | 'ADMIN';
+type StaffLoginTab = 'DOCTOR' | 'HOSPITAL' | 'ADMIN';
 
 const TAB_DEMO_CREDENTIALS: Record<
   StaffLoginTab,
@@ -29,6 +29,15 @@ const TAB_DEMO_CREDENTIALS: Record<
     features: string[];
   }
 > = {
+  DOCTOR: {
+    title: 'Specialist Doctor Portal',
+    badge: 'Doctor Workspace',
+    description: 'Manage patient consultations, review clinical records, and respond to patient chats.',
+    email: 'dr.sharma@hemocare.org',
+    pass: 'doctor123',
+    roleLabel: 'Doctor',
+    features: ['Patient Queue', 'Appointment Control', 'Live Patient Chat', 'Availability Status'],
+  },
   HOSPITAL: {
     title: 'Hospital & Clinical Desk',
     badge: 'Hospital Staff',
@@ -76,10 +85,11 @@ export const StaffLogin: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      await login(email, password);
+      const loggedInUser = await login(email, password);
       toast.success('Welcome back!', { id: 'staff-login-success' });
       const from = (location.state as any)?.from?.pathname;
-      navigate(from || '/patient/dashboard', { replace: true });
+      const defaultPath = loggedInUser?.role === 'DOCTOR' ? '/doctor/dashboard' : '/patient/dashboard';
+      navigate(from || defaultPath, { replace: true });
     } catch (err: any) {
       const msg = err.message || 'Authentication failed. Please verify your credentials.';
       setError(msg);
@@ -151,9 +161,10 @@ export const StaffLogin: React.FC = () => {
             </div>
 
             {/* Tab Selector */}
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-mist-100 border border-sky-100">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-mist-100 border border-sky-100">
               {(
                 [
+                  { id: 'DOCTOR', label: 'Doctor' },
                   { id: 'HOSPITAL', label: 'Hospital' },
                   { id: 'ADMIN', label: 'Admin' },
                 ] as const

@@ -1,39 +1,108 @@
-# Hemocare Management System
+# Hemocare Management System (SPPU BE Project)
 
-Unified patient, donor, doctor, blood bank, and pharmacy healthcare platform built with React + TypeScript (`client/`) and Django (`django_app/`).
+Full-stack healthcare, blood bank, diagnostic telemetry, pharmacy, and consultation platform built with **React + TypeScript (`client/`)** and **Python Django (`django_app/`)**.
 
-## Architecture
+---
 
-- **Frontend (`client/`)**: React 18, TypeScript, Vite, Tailwind CSS, Axios — deployed on Vercel.
-- **Backend (`django_app/`)**: Django, REST JWT API (`/api/*`), PostgreSQL (or SQLite locally), email notifications (`api/email_service.py`) — deployed on Render.
+## 1. Architecture Overview
 
-## Local Development
-
-### 1. Backend (`django_app/`)
-Run the launcher script on Windows:
-```bat
-Run_Hemocare_Django.bat
+```text
+React + TypeScript SPA (client/)
+        |  Axios + JWT Bearer Token (client/src/api/axiosClient.ts)
+        v
+Django REST API + ORM (django_app/api/)
+        |  Django ORM + Email Service (api/email_service.py)
+        v
+SQLite3 (Local Dev) / PostgreSQL (Render Production)
 ```
-Or manually:
+
+---
+
+## 2. Project Structure (Frontend vs Backend)
+
+### Frontend — `client/` (React 18 + TypeScript + Vite + Tailwind CSS)
+| File / Folder | Responsibility |
+| --- | --- |
+| `client/src/App.tsx` | Role-based routing (`/patient/*`, `/doctor/*`, `/login`, `/staff-login`, `/register`, `/forgot-password`) |
+| `client/src/api/axiosClient.ts` | Centralized Axios HTTP client (auto-attaches JWT Bearer token; targets `127.0.0.1:8000` in dev and Render in production) |
+| `client/src/context/AuthContext.tsx` | Authentication state, login/register flows, token persistence, profile sync |
+| `client/src/pages/PatientLogin.tsx`, `StaffLogin.tsx`, `PatientRegister.tsx`, `ForgotPassword.tsx` | Auth pages for Patient, Doctor, Hospital, and Admin accounts |
+| `client/src/pages/patient/*` | Patient Portal: Dashboard, Lab Reports + AI Diagnosis, Doctors & Chat, Meetings, Medicines, Orders, Blood Bank & Donation Registration, Camps, Chatbot, Profile |
+| `client/src/pages/doctor/*` | Dedicated Doctor Portal: Clinical Queue (`DoctorDashboard`), Patient Records (`DoctorPatients`), Two-Way Chat (`DoctorChats`), Doctor Profile (`DoctorProfile`) |
+| `client/src/components/` | Shared layouts (`UserLayout`, `DoctorLayout`), `Navbar`, `ProtectedRoute`, `ChatbotWidget`, `Logo` |
+
+### Backend — `django_app/` (Python + Django + REST API + SQLite/PostgreSQL)
+| File / Folder | Responsibility |
+| --- | --- |
+| `django_app/hemocare_project/settings.py` | Core Django configuration, CORS, PostgreSQL (`DATABASE_URL`) / SQLite fallback, email & JWT config |
+| `django_app/hemocare_project/urls.py` | Root URL router exposing `/api/*`, `/health`, and `/admin/` |
+| `django_app/api/urls.py` | REST API route table for all frontend requests |
+| `django_app/api/models.py` | Core API models (`DoctorEntity`, `UserPreferredDoctor`, `DoctorChatMessage`, `PatientMeeting`, `Notification`, `PatientReport`, `MedicineOrderRecord`) |
+| `django_app/api/jwt_auth.py` | JWT token creation/verification (`HS256`) and `@jwt_required` decorator |
+| `django_app/api/views.py` | REST endpoints for Auth, Patient, Doctor Portal, Blood Bank, Pharmacy, Chatbot, Notifications |
+| `django_app/api/report_analyzer.py` | Automated lab report parameter extraction and clinical risk-flag analysis |
+| `django_app/api/email_service.py` | Transactional & notification email delivery (Brevo / Resend / Gmail Webhook / SMTP) |
+| `django_app/accounts/`, `bloodbank/`, `consultations/`, `pharmacy/`, `telemetry/`, `chatbot/` | Modular domain apps backing user profiles, blood inventory/camps/donations, appointments, medicines, reports, and AI health chat |
+| `django_app/seed_data.py`, `django_app/api/seed_api_data.py` | Idempotent demo data seeders |
+| `django_app/test_api_endpoints.py` | Automated 13-endpoint REST API verification suite |
+
+---
+
+## 3. Running Locally (For Demo / Viva)
+
+### Option A: One-Click Windows Launcher
+Double-click `Run_Hemocare_Django.bat` (runs migrations, seeds demo data if missing, starts Django on `http://127.0.0.1:8000` and React on `http://localhost:5173`).
+
+### Option B: Two Terminals (Manual)
+**Terminal 1 — Backend (`django_app/`)**
 ```bash
 cd django_app
 pip install -r requirements.txt
 python manage.py migrate
+python seed_data.py
+python api/seed_api_data.py
 python manage.py runserver 127.0.0.1:8000
 ```
 
-### 2. Frontend (`client/`)
-Copy `client/.env.example` to `client/.env` (or configure `VITE_API_URL`), then run:
+**Terminal 2 — Frontend (`client/`)**
 ```bash
 cd client
 npm install
 npm run dev
 ```
 
-## Verification & Build
+Open **`http://localhost:5173`** in your browser.
 
-- Frontend build: `npm --prefix client run build`
-- Backend check & API tests:
+---
+
+## 4. Demo Login Credentials
+
+| Role | Email / Username | Password | Portal |
+| --- | --- | --- | --- |
+| **Patient** | `user@hemocare.org` | `UserPassword123!` | `/patient/dashboard` |
+| **Doctor** | `dr.sharma@hemocare.org` | `doctor123` | `/doctor/dashboard` |
+| **Hospital** | `hospital@aiims.edu` | `HospitalPassword123!` | `/staff-login` |
+| **Admin** | `admin@bloodbank.org` | `AdminPassword123!` | `/staff-login` |
+| **Django Admin** | `admin` | `admin123` | `http://127.0.0.1:8000/admin/` |
+
+---
+
+## 5. Key REST API Endpoints (`/api/*`)
+
+- **Auth & Profile:** `POST /api/auth/login`, `POST /api/auth/register-user`, `GET /api/auth/me`, `PUT /api/auth/profile`, `POST /api/auth/change-password`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `POST /api/auth/test-email`
+- **Patient Portal:** `GET/POST /api/patient/reports`, `GET /api/patient/doctors`, `POST/GET /api/patient/doctors/<id>/messages`, `GET/POST /api/patient/meetings`, `GET /api/patient/medicines`, `POST /api/patient/medicines/order`, `GET /api/patient/orders`, `GET /api/patient/camps`, `GET/POST /api/patient/donations`, `GET /api/patient/notifications`
+- **Doctor Portal:** `GET/PUT /api/doctor/profile`, `GET /api/doctor/appointments`, `PATCH /api/doctor/appointments/<id>/status`, `GET /api/doctor/patients`, `GET/POST /api/doctor/chats/<patient_id>`
+- **Blood Bank & Chatbot:** `GET /api/inventory`, `GET/POST /api/requests`, `POST /api/chatbot/message`
+
+---
+
+## 6. Verification Commands
+
+- **Frontend TypeScript + Production Build:**
+  ```bash
+  npm --prefix client run build
+  ```
+- **Backend System Check & 13-Endpoint API Test Suite:**
   ```bash
   cd django_app
   python manage.py check

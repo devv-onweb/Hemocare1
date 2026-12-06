@@ -3,10 +3,12 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 export const TOKEN_KEY = 'hemocare_token';
 export const USER_KEY = 'hemocare_user';
 
-// Determine API Base URL dynamically from environment or default to /api
+// Use local Django backend during `vite dev`, and Render production API in built bundles (unless VITE_API_URL overrides it)
 const getApiBaseUrl = (): string => {
   const envUrl = import.meta.env.VITE_API_URL;
-  const fallback = 'https://hemocare-django.onrender.com';
+  const fallback = import.meta.env.DEV
+    ? 'http://127.0.0.1:8000'
+    : 'https://hemocare-django.onrender.com';
   const base = (envUrl && typeof envUrl === 'string' && envUrl.trim().length > 0)
     ? envUrl.trim().replace(/\/+$/, '')
     : fallback;
