@@ -287,7 +287,7 @@ def auth_login(request):
     if not user or not user.check_password(password):
         return JsonResponse({'success': False, 'message': 'Invalid email address or password.'}, status=401)
     if not user.is_active:
-        return JsonResponse({'success': False, 'message': 'This account is suspended. Contact Super User.'}, status=403)
+        return JsonResponse({'success': False, 'message': 'This account is suspended. Contact System Admin.'}, status=403)
 
     user.last_login = timezone.now()
     user.save(update_fields=['last_login'])
@@ -2622,17 +2622,17 @@ def hospital_camps_api(request):
 
 
 # =====================================================================
-# 15. SUPER USER SYSTEM CONSOLE APIS
+# 15. UNIFIED ADMIN SYSTEM CONSOLE APIS
 # =====================================================================
 def _require_superuser(user):
-    return bool(user and user.is_authenticated and user.is_superuser)
+    return bool(user and user.is_authenticated and _is_admin_user(user))
 
 
 @jwt_required
 def superuser_dashboard_api(request):
-    """Complete system visibility: logged-in users/hospitals, hospital directory, user registry, backend stats."""
+    """Complete system visibility for Admin: logged-in users/hospitals, hospital directory, user registry, backend stats."""
     if not _require_superuser(request.user):
-        return JsonResponse({'success': False, 'message': 'Super User privileges required.'}, status=403)
+        return JsonResponse({'success': False, 'message': 'Admin privileges required.'}, status=403)
 
     ml_engine.load_models()
     _sync_doctor_users()
@@ -2769,13 +2769,13 @@ def superuser_toggle_user_active_api(request, user_id):
     if request.method not in ('POST', 'PATCH'):
         return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
     if not _require_superuser(request.user):
-        return JsonResponse({'success': False, 'message': 'Super User privileges required.'}, status=403)
+        return JsonResponse({'success': False, 'message': 'Admin privileges required.'}, status=403)
 
     target = User.objects.filter(id=user_id).first()
     if not target:
         return JsonResponse({'success': False, 'message': 'Account not found.'}, status=404)
     if str(target.id) == str(request.user.id):
-        return JsonResponse({'success': False, 'message': 'Cannot suspend your own active Super User account.'}, status=400)
+        return JsonResponse({'success': False, 'message': 'Cannot suspend your own active Admin account.'}, status=400)
 
     target.is_active = not target.is_active
     target.save(update_fields=['is_active'])

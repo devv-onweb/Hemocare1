@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
-  ShieldAlert,
+  ShieldCheck,
   Building2,
   Users,
   Database,
@@ -9,20 +9,28 @@ import {
   Menu,
   X,
   Activity,
+  PackagePlus,
+  Droplet,
+  Stethoscope,
+  HeartHandshake,
 } from 'lucide-react';
 import Logo from '../Logo.js';
 import { useAuth } from '../../context/AuthContext.js';
 
-export const SuperUserLayout: React.FC = () => {
+export const AdminLayout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
-    { label: 'System Overview', path: '/superuser/dashboard', icon: Activity },
-    { label: 'Listed Hospitals', path: '/superuser/hospitals', icon: Building2 },
-    { label: 'Registered Users', path: '/superuser/users', icon: Users },
-    { label: 'Backend & Logs', path: '/superuser/backend', icon: Database },
+    { label: 'System Overview', path: '/admin/dashboard', icon: Activity },
+    { label: 'Listed Hospitals', path: '/admin/hospitals', icon: Building2 },
+    { label: 'Registered Users', path: '/admin/users', icon: Users },
+    { label: 'Blood Inventory', path: '/admin/inventory', icon: PackagePlus },
+    { label: 'Blood Requests', path: '/admin/requests', icon: Droplet },
+    { label: 'Doctors Directory', path: '/admin/doctors', icon: Stethoscope },
+    { label: 'Donors & Camps', path: '/admin/operations', icon: HeartHandshake },
+    { label: 'Backend & Logs', path: '/admin/backend', icon: Database },
   ];
 
   return (
@@ -32,7 +40,7 @@ export const SuperUserLayout: React.FC = () => {
         <Logo size={32} />
         <div className="flex items-center gap-2">
           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-river-700 border border-sky-200">
-            Super User
+            Admin
           </span>
           <button
             type="button"
@@ -45,7 +53,7 @@ export const SuperUserLayout: React.FC = () => {
         </div>
       </div>
 
-      {/* Super User Sidebar */}
+      {/* Unified Admin Sidebar */}
       <aside
         className={`${
           mobileOpen ? 'block' : 'hidden'
@@ -55,15 +63,15 @@ export const SuperUserLayout: React.FC = () => {
           <div className="p-3.5 rounded-2xl bg-gradient-to-br from-sky-50 to-mint-100/40 border border-sky-100 space-y-2">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-full bg-river-700 text-white flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-5 h-5" />
+                <ShieldCheck className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-ink-900 truncate">{user?.name || 'System SuperUser'}</div>
-                <div className="text-[11px] text-ink-600 truncate">{user?.email || 'superuser@hemocare.org'}</div>
+                <div className="text-xs font-bold text-ink-900 truncate">{user?.name || 'System Administrator'}</div>
+                <div className="text-[11px] text-ink-600 truncate">{user?.email || 'admin@bloodbank.org'}</div>
               </div>
             </div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white text-river-700 border border-sky-200">
-              <span>Root Backend Console</span>
+              <span>System Admin Console</span>
             </div>
           </div>
 
@@ -112,4 +120,4 @@ export const SuperUserLayout: React.FC = () => {
   );
 };
 
-export default SuperUserLayout;
+export default AdminLayout;

@@ -15,7 +15,7 @@ import {
   Droplet,
 } from 'lucide-react';
 
-type StaffLoginTab = 'DOCTOR' | 'HOSPITAL' | 'ADMIN' | 'SUPERUSER';
+type StaffLoginTab = 'DOCTOR' | 'HOSPITAL' | 'ADMIN';
 
 const TAB_DEMO_CREDENTIALS: Record<
   StaffLoginTab,
@@ -48,22 +48,13 @@ const TAB_DEMO_CREDENTIALS: Record<
     features: ['Clinical Requisitions', 'Emergency Allocation', 'Stock Telemetry', 'Doctor Liaison'],
   },
   ADMIN: {
-    title: 'System Administration',
+    title: 'System Administration Console',
     badge: 'System Admin',
-    description: 'Oversight over clinical catalog, patient records, camps, and system notifications.',
+    description: 'Full backend & clinical oversight: monitor logged-in users and hospitals, manage hospital and user registries, inspect ML telemetry, and control blood inventory.',
     email: 'admin@bloodbank.org',
     pass: 'AdminPassword123!',
     roleLabel: 'Administrator',
-    features: ['Inventory Catalog', 'Specialist Directory', 'Camps Management', 'Telemetry Feed'],
-  },
-  SUPERUSER: {
-    title: 'Super User System Console',
-    badge: 'Root Super User',
-    description: 'Full backend oversight: view all logged-in users and hospitals, registered hospital directory, user registry, and system tables.',
-    email: 'superuser@hemocare.org',
-    pass: 'SuperUserPassword123!',
-    roleLabel: 'Super User',
-    features: ['Logged-In Monitor', 'Hospitals Directory', 'Registered Users', 'Backend & ML State'],
+    features: ['Logged-In Monitor', 'Hospitals & Users', 'Inventory & Requests', 'Backend & ML State'],
   },
 };
 
@@ -82,11 +73,11 @@ export const StaffLogin: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (isAuthenticated && user) {
-    const dest = user.is_superuser
-      ? '/superuser/dashboard'
+    const dest = user.role === 'ADMIN'
+      ? '/admin/dashboard'
       : user.role === 'DOCTOR'
       ? '/doctor/dashboard'
-      : user.role === 'HOSPITAL' || user.role === 'ADMIN'
+      : user.role === 'HOSPITAL'
       ? '/hospital/dashboard'
       : '/patient/dashboard';
     return <Navigate to={dest} replace />;
@@ -108,11 +99,11 @@ export const StaffLogin: React.FC = () => {
       const loggedInUser = await login(email, password);
       toast.success('Welcome back!', { id: 'staff-login-success' });
       const from = (location.state as any)?.from?.pathname;
-      const defaultPath = loggedInUser?.is_superuser
-        ? '/superuser/dashboard'
+      const defaultPath = loggedInUser?.role === 'ADMIN'
+        ? '/admin/dashboard'
         : loggedInUser?.role === 'DOCTOR'
         ? '/doctor/dashboard'
-        : loggedInUser?.role === 'HOSPITAL' || loggedInUser?.role === 'ADMIN'
+        : loggedInUser?.role === 'HOSPITAL'
         ? '/hospital/dashboard'
         : '/patient/dashboard';
       navigate(from || defaultPath, { replace: true });
@@ -187,13 +178,12 @@ export const StaffLogin: React.FC = () => {
             </div>
 
             {/* Tab Selector */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-2xl bg-mist-100 border border-sky-100">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-mist-100 border border-sky-100">
               {(
                 [
                   { id: 'DOCTOR', label: 'Doctor' },
                   { id: 'HOSPITAL', label: 'Hospital' },
                   { id: 'ADMIN', label: 'Admin' },
-                  { id: 'SUPERUSER', label: 'Super User' },
                 ] as const
               ).map((tab) => (
                 <button

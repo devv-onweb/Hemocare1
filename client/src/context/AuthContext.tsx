@@ -109,31 +109,17 @@ const DEMO_USERS: Record<string, { user: User; pass: string }> = {
     },
   },
 
-  // 2. Admin & Super User Demo
+  // 2. Admin Demo (Full System & Superuser Access)
   'admin@bloodbank.org': {
     pass: 'AdminPassword123!',
     user: {
       id: 'admin-rajesh-01',
-      name: 'Dr. Rajesh Sharma (Medical Director)',
+      name: 'Dr. Rajesh Sharma (System Admin)',
       email: 'admin@bloodbank.org',
-      role: 'ADMIN',
-      is_superuser: false,
-      phone: '+91-98200-11223',
-      blood_group: 'O_POS',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    },
-  },
-  'superuser@hemocare.org': {
-    pass: 'SuperUserPassword123!',
-    user: {
-      id: 'superuser-01',
-      name: 'System SuperUser',
-      email: 'superuser@hemocare.org',
       role: 'ADMIN',
       is_superuser: true,
       is_staff: true,
-      phone: '+91-98220-99000',
+      phone: '+91-98200-11223',
       blood_group: 'O_POS',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -292,7 +278,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const isCorrectPass =
         demo.pass === cleanPassword ||
         cleanPassword === 'AdminPassword123!' ||
-        cleanPassword === 'SuperUserPassword123!' ||
         cleanPassword === 'DonorPassword123!' ||
         cleanPassword === 'PatientPassword123!' ||
         cleanPassword === 'UserPassword123!' ||

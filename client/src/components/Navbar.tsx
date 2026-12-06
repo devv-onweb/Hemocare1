@@ -23,22 +23,20 @@ export const Navbar: React.FC = () => {
     navigate('/login');
   };
 
-  const dashboardPath = user?.is_superuser
-    ? '/superuser/dashboard'
+  const dashboardPath = user?.role === 'ADMIN'
+    ? '/admin/dashboard'
     : user?.role === 'DOCTOR'
     ? '/doctor/dashboard'
-    : user?.role === 'HOSPITAL' || user?.role === 'ADMIN'
+    : user?.role === 'HOSPITAL'
     ? '/hospital/dashboard'
     : '/patient/dashboard';
 
-  const roleLabel = user?.is_superuser
-    ? 'Super User'
+  const roleLabel = user?.role === 'ADMIN'
+    ? 'Admin'
     : user?.role === 'DOCTOR'
     ? 'Doctor'
     : user?.role === 'HOSPITAL'
     ? 'Hospital'
-    : user?.role === 'ADMIN'
-    ? 'Admin'
     : 'Patient';
 
   return (
@@ -63,11 +61,11 @@ export const Navbar: React.FC = () => {
                 >
                   <LayoutDashboard className="w-4 h-4" />
                   <span>
-                    {user.is_superuser
-                      ? 'Super User Console'
+                    {user.role === 'ADMIN'
+                      ? 'Admin Console'
                       : user.role === 'DOCTOR'
                       ? 'Doctor Portal'
-                      : user.role === 'HOSPITAL' || user.role === 'ADMIN'
+                      : user.role === 'HOSPITAL'
                       ? 'Hospital Portal'
                       : 'Dashboard'}
                   </span>

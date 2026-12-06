@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import {
-  ShieldAlert,
+  ShieldCheck,
   Building2,
   Users,
   Database,
@@ -65,31 +65,13 @@ interface BackendInfo {
   table_counts: Record<string, number>;
 }
 
-interface SuperUserResponse {
+interface AdminDashboardResponse {
   success: boolean;
   backend_info: BackendInfo;
   logged_in_hospitals: HospitalRow[];
   logged_in_users: UserRow[];
   hospitals_list: HospitalRow[];
   users_list: UserRow[];
-  recent_requests: Array<{
-    id: string;
-    patient_name: string;
-    hospital_name: string;
-    blood_group: string;
-    units_requested: number;
-    urgency: string;
-    status: string;
-    created_at: string;
-  }>;
-  recent_donations: Array<{
-    id: string;
-    donor_name: string;
-    blood_group: string;
-    units_donated: number;
-    donation_date: string;
-    status: string;
-  }>;
 }
 
 const formatTimestamp = (iso: string | null) => {
@@ -99,7 +81,7 @@ const formatTimestamp = (iso: string | null) => {
   return d.toLocaleString();
 };
 
-export const SuperUserDashboard: React.FC = () => {
+export const AdminDashboard: React.FC = () => {
   const location = useLocation();
   const pathView = location.pathname.endsWith('/hospitals')
     ? 'hospitals'
@@ -109,7 +91,7 @@ export const SuperUserDashboard: React.FC = () => {
     ? 'backend'
     : 'overview';
 
-  const [data, setData] = useState<SuperUserResponse | null>(null);
+  const [data, setData] = useState<AdminDashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
@@ -131,12 +113,12 @@ export const SuperUserDashboard: React.FC = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const res = await axiosClient.get<SuperUserResponse>('/superuser/dashboard');
+      const res = await axiosClient.get<AdminDashboardResponse>('/admin/dashboard');
       if (res.data?.success) {
         setData(res.data);
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to load Super User console data.');
+      toast.error(err?.response?.data?.message || 'Failed to load Admin console data.');
     } finally {
       setLoading(false);
     }
@@ -150,7 +132,7 @@ export const SuperUserDashboard: React.FC = () => {
     try {
       setTogglingId(id);
       const res = await axiosClient.post<{ success: boolean; message: string }>(
-        `/superuser/users/${id}/toggle-active`
+        `/admin/users/${id}/toggle-active`
       );
       if (res.data?.success) {
         toast.success(res.data.message);
@@ -228,8 +210,8 @@ export const SuperUserDashboard: React.FC = () => {
       <div className="bg-white rounded-3xl border border-sky-100 p-6 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-river-700 border border-sky-200 text-xs font-semibold">
-            <ShieldAlert className="w-3.5 h-3.5" />
-            <span>Super User System Console</span>
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>System Administration Console</span>
           </div>
           <h1 className="text-2xl font-heading font-bold text-ink-900">
             {pathView === 'hospitals'
@@ -237,11 +219,11 @@ export const SuperUserDashboard: React.FC = () => {
               : pathView === 'users'
               ? 'Registered Users Registry'
               : pathView === 'backend'
-              ? 'Backend Infrastructure & Activity'
-              : 'Full System Overview & Active Logins'}
+              ? 'Backend Infrastructure & Telemetry'
+              : 'System Overview & Active Logins'}
           </h1>
           <p className="text-xs text-ink-600">
-            Monitor logged-in users, logged-in hospitals, separate hospital & user lists, and live Django/ML backend metrics.
+            Full visibility across logged-in users, logged-in hospitals, separate hospital & user lists, blood bank inventory, and backend telemetry.
           </p>
         </div>
 
@@ -259,9 +241,8 @@ export const SuperUserDashboard: React.FC = () => {
       {/* OVERVIEW VIEW */}
       {pathView === 'overview' && (
         <>
-          {/* KPI Summary */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Link to="/superuser/users" className="calm-card p-4 space-y-1 hover:border-sky-300 transition-calm">
+            <Link to="/admin/users" className="calm-card p-4 space-y-1 hover:border-sky-300 transition-calm">
               <div className="text-[11px] font-medium text-ink-500 flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-sky-500" />
                 <span>Registered Users</span>
@@ -272,7 +253,7 @@ export const SuperUserDashboard: React.FC = () => {
               </div>
             </Link>
 
-            <Link to="/superuser/hospitals" className="calm-card p-4 space-y-1 hover:border-sky-300 transition-calm">
+            <Link to="/admin/hospitals" className="calm-card p-4 space-y-1 hover:border-sky-300 transition-calm">
               <div className="text-[11px] font-medium text-ink-500 flex items-center gap-1.5">
                 <Building2 className="w-3.5 h-3.5 text-mint-600" />
                 <span>Listed Hospitals</span>
@@ -283,7 +264,7 @@ export const SuperUserDashboard: React.FC = () => {
               </div>
             </Link>
 
-            <div className="calm-card p-4 space-y-1">
+            <Link to="/admin/inventory" className="calm-card p-4 space-y-1 hover:border-sky-300 transition-calm">
               <div className="text-[11px] font-medium text-ink-500 flex items-center gap-1.5">
                 <Droplet className="w-3.5 h-3.5 text-rose-500" />
                 <span>Blood Units / Requests</span>
@@ -292,9 +273,9 @@ export const SuperUserDashboard: React.FC = () => {
                 {counts.blood_units_available ?? 0} u
               </div>
               <div className="text-[11px] text-ink-500">{counts.blood_requests_total ?? 0} requisitions</div>
-            </div>
+            </Link>
 
-            <Link to="/superuser/backend" className="calm-card p-4 space-y-1 hover:border-sky-300 transition-calm">
+            <Link to="/admin/backend" className="calm-card p-4 space-y-1 hover:border-sky-300 transition-calm">
               <div className="text-[11px] font-medium text-ink-500 flex items-center gap-1.5">
                 <Cpu className="w-3.5 h-3.5 text-sky-500" />
                 <span>Backend & ML Engine</span>
@@ -312,14 +293,13 @@ export const SuperUserDashboard: React.FC = () => {
 
           {/* Logged-In Hospitals & Logged-In Users Split Panel */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Logged-in Hospitals */}
             <section className="calm-card p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-heading font-semibold text-ink-900 flex items-center gap-2">
                   <Building2 className="w-4 h-4 text-sky-500" />
                   <span>Logged-In Hospitals ({data?.logged_in_hospitals.length ?? 0})</span>
                 </h2>
-                <Link to="/superuser/hospitals" className="text-xs font-semibold text-sky-600 hover:underline">
+                <Link to="/admin/hospitals" className="text-xs font-semibold text-sky-600 hover:underline">
                   All Hospitals
                 </Link>
               </div>
@@ -346,14 +326,13 @@ export const SuperUserDashboard: React.FC = () => {
               </div>
             </section>
 
-            {/* Logged-in Users */}
             <section className="calm-card p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-heading font-semibold text-ink-900 flex items-center gap-2">
                   <Users className="w-4 h-4 text-mint-600" />
                   <span>Logged-In Users ({data?.logged_in_users.length ?? 0})</span>
                 </h2>
-                <Link to="/superuser/users" className="text-xs font-semibold text-sky-600 hover:underline">
+                <Link to="/admin/users" className="text-xs font-semibold text-sky-600 hover:underline">
                   All Users
                 </Link>
               </div>
@@ -364,7 +343,7 @@ export const SuperUserDashboard: React.FC = () => {
                       <div className="font-semibold text-ink-900 truncate">
                         {u.name}{' '}
                         <span className="ml-1 px-1.5 py-0.5 rounded bg-sky-50 text-river-700 text-[10px]">
-                          {u.is_superuser ? 'SUPERUSER' : u.role}
+                          {u.role}
                         </span>
                       </div>
                       <div className="text-[11px] text-ink-500 truncate">{u.email}</div>
@@ -578,7 +557,7 @@ export const SuperUserDashboard: React.FC = () => {
                 <span>Registered Users List ({filteredUsers.length})</span>
               </h2>
               <p className="text-[11px] text-ink-500">
-                Separate registry of all Patients, Donors, Doctors, and Admin/Superuser accounts with login timestamps.
+                Separate registry of all Patients, Donors, Doctors, and Admin accounts with login timestamps.
               </p>
             </div>
 
@@ -633,7 +612,7 @@ export const SuperUserDashboard: React.FC = () => {
                     </td>
                     <td className="py-3 px-3">
                       <span className="px-2 py-0.5 rounded-full bg-sky-50 text-river-700 border border-sky-200 text-[10px] font-semibold">
-                        {u.is_superuser ? 'SUPERUSER' : u.role}
+                        {u.role}
                       </span>
                     </td>
                     <td className="py-3 px-3">
@@ -647,8 +626,8 @@ export const SuperUserDashboard: React.FC = () => {
                     </td>
                     <td className="py-3 px-3 text-[11px] text-ink-600">{formatTimestamp(u.last_login)}</td>
                     <td className="py-3 px-3">
-                      {u.is_superuser ? (
-                        <span className="text-[10px] font-semibold text-river-700">Protected</span>
+                      {u.role === 'ADMIN' ? (
+                        <span className="text-[10px] font-semibold text-river-700">Admin</span>
                       ) : (
                         <button
                           type="button"
@@ -714,4 +693,4 @@ export const SuperUserDashboard: React.FC = () => {
   );
 };
 
-export default SuperUserDashboard;
+export default AdminDashboard;

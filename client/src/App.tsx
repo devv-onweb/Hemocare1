@@ -12,7 +12,7 @@ import ChatbotWidget from './components/ChatbotWidget.js';
 import UserLayout from './components/user/UserLayout.js';
 import DoctorLayout from './components/doctor/DoctorLayout.js';
 import HospitalLayout from './components/hospital/HospitalLayout.js';
-import SuperUserLayout from './components/superuser/SuperUserLayout.js';
+import AdminLayout from './components/admin/AdminLayout.js';
 
 // Auth Pages
 import PatientLogin from './pages/PatientLogin.js';
@@ -48,8 +48,8 @@ import HospitalDoctors from './pages/hospital/HospitalDoctors.js';
 import HospitalOperations from './pages/hospital/HospitalOperations.js';
 import HospitalProfile from './pages/hospital/HospitalProfile.js';
 
-// Dedicated Super User System Console
-import SuperUserDashboard from './pages/superuser/SuperUserDashboard.js';
+// Dedicated Unified Admin System Console
+import AdminDashboard from './pages/admin/AdminDashboard.js';
 
 const AppContent: React.FC = () => {
   return (
@@ -86,14 +86,18 @@ const AppContent: React.FC = () => {
             </Route>
           </Route>
 
-          {/* Dedicated SUPER USER System Console */}
-          <Route element={<ProtectedRoute allowedRoles={['ADMIN']} requireSuperuser={true} />}>
-            <Route path="/superuser" element={<SuperUserLayout />}>
-              <Route index element={<Navigate to="/superuser/dashboard" replace />} />
-              <Route path="dashboard" element={<SuperUserDashboard />} />
-              <Route path="hospitals" element={<SuperUserDashboard />} />
-              <Route path="users" element={<SuperUserDashboard />} />
-              <Route path="backend" element={<SuperUserDashboard />} />
+          {/* Dedicated ADMIN System Console (includes Super User oversight + Network Inventory & Requests) */}
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="hospitals" element={<AdminDashboard />} />
+              <Route path="users" element={<AdminDashboard />} />
+              <Route path="backend" element={<AdminDashboard />} />
+              <Route path="inventory" element={<HospitalInventory />} />
+              <Route path="requests" element={<HospitalRequests />} />
+              <Route path="doctors" element={<HospitalDoctors />} />
+              <Route path="operations" element={<HospitalOperations />} />
             </Route>
           </Route>
 

@@ -31,11 +31,11 @@ export const PatientLogin: React.FC = () => {
 
   // If already authenticated, redirect to role dashboard
   if (isAuthenticated && user) {
-    const dest = user.is_superuser
-      ? '/superuser/dashboard'
+    const dest = user.role === 'ADMIN'
+      ? '/admin/dashboard'
       : user.role === 'DOCTOR'
       ? '/doctor/dashboard'
-      : user.role === 'HOSPITAL' || user.role === 'ADMIN'
+      : user.role === 'HOSPITAL'
       ? '/hospital/dashboard'
       : '/patient/dashboard';
     return <Navigate to={dest} replace />;
@@ -50,11 +50,11 @@ export const PatientLogin: React.FC = () => {
       const loggedInUser = await login(email, password);
       toast.success('Welcome back!', { id: 'login-success' });
       const from = (location.state as any)?.from?.pathname;
-      const defaultPath = loggedInUser?.is_superuser
-        ? '/superuser/dashboard'
+      const defaultPath = loggedInUser?.role === 'ADMIN'
+        ? '/admin/dashboard'
         : loggedInUser?.role === 'DOCTOR'
         ? '/doctor/dashboard'
-        : loggedInUser?.role === 'HOSPITAL' || loggedInUser?.role === 'ADMIN'
+        : loggedInUser?.role === 'HOSPITAL'
         ? '/hospital/dashboard'
         : '/patient/dashboard';
       navigate(from || defaultPath, { replace: true });
