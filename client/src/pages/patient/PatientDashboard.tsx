@@ -41,7 +41,7 @@ export const PatientDashboard: React.FC = () => {
     try {
       setLoading(true);
       const [reportsRes, ordersRes, meetingsRes, notifsRes] = await Promise.allSettled([
-        axiosClient.get<{ success: boolean; reports: Report[] }>('/user/reports'),
+        axiosClient.get<{ success: boolean; reports: Report[] }>('/patient/reports'),
         axiosClient.get<{ success: boolean; orders: MedicineOrder[] }>('/patient/orders'),
         axiosClient.get<{ success: boolean; meetings: Meeting[] }>('/patient/meetings'),
         axiosClient.get<{ success: boolean; unreadCount: number }>('/patient/notifications'),

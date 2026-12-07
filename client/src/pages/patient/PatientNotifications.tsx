@@ -31,17 +31,7 @@ export const PatientNotifications: React.FC = () => {
       if (res.data?.success) {
         setNotifications(res.data.notifications || []);
       }
-    } catch {
-      try {
-        const res = await axiosClient.get<{
-          success: boolean;
-          notifications: Notification[];
-        }>('/user/notifications');
-        if (res.data?.success) {
-          setNotifications(res.data.notifications || []);
-        }
-      } catch {}
-    } finally {
+    } catch {} finally {
       setLoading(false);
     }
   };
@@ -52,14 +42,7 @@ export const PatientNotifications: React.FC = () => {
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString(), read_at: new Date().toISOString() } : n))
       );
-    } catch {
-      try {
-        await axiosClient.patch(`/user/notifications/${id}/read`);
-        setNotifications((prev) =>
-          prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n))
-        );
-      } catch {}
-    }
+    } catch {}
   };
 
   const handleMarkAllRead = async () => {

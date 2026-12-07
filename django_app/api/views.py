@@ -2624,14 +2624,14 @@ def hospital_camps_api(request):
 # =====================================================================
 # 15. UNIFIED ADMIN SYSTEM CONSOLE APIS
 # =====================================================================
-def _require_superuser(user):
+def _require_admin(user):
     return bool(user and user.is_authenticated and _is_admin_user(user))
 
 
 @jwt_required
-def superuser_dashboard_api(request):
+def admin_dashboard_api(request):
     """Complete system visibility for Admin: logged-in users/hospitals, hospital directory, user registry, backend stats."""
-    if not _require_superuser(request.user):
+    if not _require_admin(request.user):
         return JsonResponse({'success': False, 'message': 'Admin privileges required.'}, status=403)
 
     ml_engine.load_models()
@@ -2764,11 +2764,11 @@ def superuser_dashboard_api(request):
 
 @csrf_exempt
 @jwt_required
-def superuser_toggle_user_active_api(request, user_id):
+def admin_toggle_user_active_api(request, user_id):
     """Activate or suspend any user or hospital account."""
     if request.method not in ('POST', 'PATCH'):
         return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
-    if not _require_superuser(request.user):
+    if not _require_admin(request.user):
         return JsonResponse({'success': False, 'message': 'Admin privileges required.'}, status=403)
 
     target = User.objects.filter(id=user_id).first()

@@ -83,18 +83,7 @@ export const PatientDoctors: React.FC = () => {
         }
       }
     } catch {
-      try {
-        const res = await axiosClient.get<{ success: boolean; doctors: Doctor[]; city?: string }>(
-          '/user/doctors',
-          { params: { city } }
-        );
-        if (res.data?.success) {
-          setDoctors(res.data.doctors || []);
-          if (res.data.city) setCurrentCity(res.data.city);
-        }
-      } catch {
-        toast.error('Unable to fetch doctors list.');
-      }
+      toast.error('Unable to fetch doctors list.');
     } finally {
       setLoading(false);
       setRefreshing(false);

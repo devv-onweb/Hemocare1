@@ -20,5 +20,3 @@ export const MAJOR_CITIES = [
   'Patna',
   'Varanasi',
 ] as const;
-
-export type MajorCity = (typeof MAJOR_CITIES)[number];

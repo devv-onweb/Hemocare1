@@ -17,7 +17,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-python -c "import os, django; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'hemocare_project.settings'); django.setup(); from django.contrib.auth import get_user_model; U = get_user_model(); exec('import seed_data; seed_data.seed()') if not U.objects.filter(username='admin').exists() else print('[OK] Core SPPU seed data present.'); exec('from api import seed_api_data; seed_api_data.seed_api()') if not U.objects.filter(email='user@hemocare.org').exists() else print('[OK] REST API seed data present.')"
+python -c "import os, django; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'hemocare_project.settings'); django.setup(); from django.contrib.auth import get_user_model; U = get_user_model(); exec('from api import seed_api_data; seed_api_data.seed_api()') if not U.objects.filter(email='user@hemocare.org').exists() else print('[OK] Seed data present.')"
 
 echo.
 echo [2/4] Starting Django REST Backend on http://127.0.0.1:8000 ...

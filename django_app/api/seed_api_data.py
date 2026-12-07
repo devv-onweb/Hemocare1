@@ -18,7 +18,8 @@ from api.models import (
     PatientMeeting,
     MedicineOrderRecord,
 )
-from bloodbank.models import BloodInventory, BloodCamp, BloodRequest
+from bloodbank.models import BloodInventory, BloodUnit, BloodCamp, BloodRequest, sync_inventory_counts
+from pharmacy.models import MedicineCategory, Medicine
 
 User = get_user_model()
 
@@ -372,7 +373,75 @@ def seed_api():
             'status': 'PENDING',
         }
     )
-    print("[OK] Sample Meeting, Medicine Order & Hospital Blood Request Seeded.")
+
+    # 11. Seed Blood Inventory & FEFO Traceable Blood Units (if empty)
+    if not BloodUnit.objects.exists():
+        inventory_data = [
+            ('A_POS', 14, 5), ('A_NEG', 4, 3), ('B_POS', 18, 5), ('B_NEG', 3, 3),
+            ('AB_POS', 8, 3), ('AB_NEG', 2, 2), ('O_POS', 22, 6), ('O_NEG', 5, 3),
+        ]
+        for bg, units, crit in inventory_data:
+            BloodInventory.objects.update_or_create(
+                blood_group=bg,
+                defaults={'units_available': units, 'critical_threshold': crit}
+            )
+            short_code = bg.replace('_POS', '+').replace('_NEG', '-')
+            for idx in range(units):
+                days_left = 5 + ((idx * 3) % 34)
+                col_date = date.today() - timedelta(days=(42 - days_left))
+                BloodUnit.objects.create(
+                    blood_group=bg,
+                    collected_date=col_date,
+                    expiry_date=col_date + timedelta(days=42),
+                    storage_location=f'Bay {short_code}-{(idx % 4) + 1}',
+                    status='AVAILABLE',
+                )
+        sync_inventory_counts()
+
+    # 12. Seed Blood Donation Camps
+    camps_data = [
+        ("Rotary Club Mega Blood Drive", "Rotary Club Pune Central", "Pune", "Fergusson College Main Quadrangle, FC Road, Pune", date.today() + timedelta(days=3), "09:00 AM", "05:00 PM", "+91 98220 55667", 150),
+        ("Kothrud Community Health & Blood Camp", "Kothrud Citizens Welfare Forum", "Pune", "Yashwantrao Chavan Natyagruha, Kothrud, Pune", date.today() + timedelta(days=7), "08:30 AM", "04:30 PM", "+91 98221 88990", 120),
+        ("Hadapsar IT Park Emergency Blood Drive", "Magarpatta City Welfare Trust", "Pune", "Mega Center, Cybercity Tower 4, Hadapsar, Pune", date.today() + timedelta(days=12), "10:00 AM", "06:00 PM", "+91 98222 11223", 200),
+        ("Viman Nagar Youth Blood Drive", "Symbiosis Health Care Foundation", "Pune", "Sakore Nagar Sports Complex, Viman Nagar, Pune", date.today() + timedelta(days=18), "09:00 AM", "04:00 PM", "+91 98223 44556", 100),
+    ]
+    for name, org, city, addr, d, st, et, phone, target in camps_data:
+        BloodCamp.objects.get_or_create(
+            name=name,
+            defaults={
+                'organizer': org, 'city': city, 'address': addr, 'date': d,
+                'start_time': st, 'end_time': et, 'contact': phone, 'target_units': target,
+            },
+        )
+
+    # 13. Seed Pharmacy Medicine Catalog
+    cat_hema, _ = MedicineCategory.objects.get_or_create(name='Hematology & Iron Therapy', defaults={'description': 'Treatments for anemia, low hemoglobin, and iron deficiency'})
+    cat_coag, _ = MedicineCategory.objects.get_or_create(name='Coagulants & Hemostatics', defaults={'description': 'Medications to prevent and treat excessive bleeding'})
+    cat_supp, _ = MedicineCategory.objects.get_or_create(name='Essential Vitamins & Supplements', defaults={'description': 'Folic acid, B12, and blood building multivitamins'})
+    cat_spec, _ = MedicineCategory.objects.get_or_create(name='Specialty Blood Care', defaults={'description': 'Iron chelators, colony stimulating factors'})
+
+    medicines = [
+        (cat_hema, "Autrin Iron & Folic Acid", "Pfizer", "Capsules (Strip of 30)", "Ferrous Fumarate + Folic Acid + Vitamin B12", 210.00, 120, False, False),
+        (cat_hema, "Orofer XT Suspension", "Emcure Pharmaceuticals", "Syrup (200ml)", "Elemental Iron + Folic Acid", 185.00, 80, False, False),
+        (cat_hema, "Dexorange Hematinic Tonic", "Franco-Indian", "Oral Liquid (200ml)", "Ferric Ammonium Citrate + Cyanocobalamin + Folic Acid", 175.00, 95, False, False),
+        (cat_hema, "Erypro 4000 IU Injection", "Biocon", "Prefilled Syringe", "Recombinant Human Erythropoietin", 1250.00, 45, True, True),
+        (cat_coag, "Pause 500mg (Tranexamic Acid)", "Emcure", "Tablets (Strip of 10)", "Tranexamic Acid 500mg", 145.00, 70, True, False),
+        (cat_coag, "Botroclot Topical Solution", "Juggat Pharma", "Topical Solution (10ml)", "Haemocoagulase Aqueous Solution", 160.00, 60, True, False),
+        (cat_supp, "Folvite 5mg", "Pfizer", "Tablets (Strip of 45)", "Folic Acid 5mg (Vitamin B9)", 85.00, 200, False, False),
+        (cat_supp, "Neurobion Forte", "Procter & Gamble Health", "Tablets (Strip of 30)", "Vitamin B Complex with B12", 42.00, 250, False, False),
+        (cat_spec, "Desirox 500mg", "Cipla", "Dispersible Tablets (Strip of 30)", "Deferasirox 500mg (Iron Chelator)", 2800.00, 30, True, False),
+    ]
+    for cat, name, mfg, form, comp, price, stock, rx, cold in medicines:
+        Medicine.objects.get_or_create(
+            name=name,
+            defaults={
+                'category': cat, 'brand_manufacturer': mfg, 'dosage_form': form,
+                'composition': comp, 'price': price, 'stock_quantity': stock,
+                'requires_prescription': rx, 'requires_cold_chain': cold,
+                'description': f"Clinically tested {name} for optimal hematological care and therapeutic outcome.",
+            },
+        )
+    print("[OK] Sample Meeting, Medicine Order, Blood Inventory, Camps & Medicines Seeded.")
     print("=====================================================================")
     print("[SUCCESS] Hemocare Python API Database Seeding Complete!")
     print("=====================================================================")

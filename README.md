@@ -23,13 +23,15 @@ SQLite3 (Local Dev) / PostgreSQL (Render Production)
 ### Frontend — `client/` (React 18 + TypeScript + Vite + Tailwind CSS)
 | File / Folder | Responsibility |
 | --- | --- |
-| `client/src/App.tsx` | Role-based routing (`/patient/*`, `/doctor/*`, `/login`, `/staff-login`, `/register`, `/forgot-password`) |
+| `client/src/App.tsx` | Role-based routing (`/patient/*`, `/doctor/*`, `/hospital/*`, `/admin/*`, `/login`, `/staff-login`, `/register`, `/forgot-password`) |
 | `client/src/api/axiosClient.ts` | Centralized Axios HTTP client (auto-attaches JWT Bearer token; targets `127.0.0.1:8000` in dev and Render in production) |
 | `client/src/context/AuthContext.tsx` | Authentication state, login/register flows, token persistence, profile sync |
 | `client/src/pages/PatientLogin.tsx`, `StaffLogin.tsx`, `PatientRegister.tsx`, `ForgotPassword.tsx` | Auth pages for Patient, Doctor, Hospital, and Admin accounts |
 | `client/src/pages/patient/*` | Patient Portal: Dashboard, Lab Reports + AI Diagnosis, Doctors & Chat, Meetings, Medicines, Orders, Blood Bank & Donation Registration, Camps, Chatbot, Profile |
 | `client/src/pages/doctor/*` | Dedicated Doctor Portal: Clinical Queue (`DoctorDashboard`), Patient Records (`DoctorPatients`), Two-Way Chat (`DoctorChats`), Doctor Profile (`DoctorProfile`) |
-| `client/src/components/` | Shared layouts (`UserLayout`, `DoctorLayout`), `Navbar`, `ProtectedRoute`, `ChatbotWidget`, `Logo` |
+| `client/src/pages/hospital/*` | Hospital Portal: Command Center, Blood Requests (Accept/Fulfill/Reject), Doctors Roster, FEFO Inventory, Donors & Camps |
+| `client/src/pages/admin/*` | Unified Admin Console: Logged-in Monitor, Registered Hospitals & Users, Network Operations, Backend & ML Telemetry |
+| `client/src/components/` | Role layouts (`UserLayout`, `DoctorLayout`, `HospitalLayout`, `AdminLayout`), `Navbar`, `ProtectedRoute`, `ChatbotWidget`, `Logo` |
 
 ### Backend — `django_app/` (Python + Django + REST API + SQLite/PostgreSQL)
 | File / Folder | Responsibility |
@@ -39,11 +41,12 @@ SQLite3 (Local Dev) / PostgreSQL (Render Production)
 | `django_app/api/urls.py` | REST API route table for all frontend requests |
 | `django_app/api/models.py` | Core API models (`DoctorEntity`, `UserPreferredDoctor`, `DoctorChatMessage`, `PatientMeeting`, `Notification`, `PatientReport`, `MedicineOrderRecord`) |
 | `django_app/api/jwt_auth.py` | JWT token creation/verification (`HS256`) and `@jwt_required` decorator |
-| `django_app/api/views.py` | REST endpoints for Auth, Patient, Doctor Portal, Blood Bank, Pharmacy, Chatbot, Notifications |
+| `django_app/api/views.py` | REST endpoints for Auth, Patient, Doctor, Hospital, Admin, Blood Bank, Pharmacy, Chatbot, Notifications |
+| `django_app/api/ml_engine.py` | scikit-learn ML inference (`blood_eligibility_model.pkl` + `symptom_intent_model.pkl`) |
 | `django_app/api/report_analyzer.py` | Automated lab report parameter extraction and clinical risk-flag analysis |
 | `django_app/api/email_service.py` | Transactional & notification email delivery (Brevo / Resend / Gmail Webhook / SMTP) |
-| `django_app/accounts/`, `bloodbank/`, `consultations/`, `pharmacy/`, `telemetry/`, `chatbot/` | Modular domain apps backing user profiles, blood inventory/camps/donations, appointments, medicines, reports, and AI health chat |
-| `django_app/seed_data.py`, `django_app/api/seed_api_data.py` | Idempotent demo data seeders |
+| `django_app/accounts/`, `bloodbank/`, `consultations/`, `pharmacy/`, `telemetry/`, `chatbot/` | Domain ORM models, migrations, and Django Admin registrations |
+| `django_app/api/seed_api_data.py` | Unified idempotent demo data seeder (accounts, hospitals, doctors, inventory, camps, medicines) |
 | `django_app/test_api_endpoints.py` | Automated 13-endpoint REST API verification suite |
 
 ---
@@ -59,7 +62,6 @@ Double-click `Run_Hemocare_Django.bat` (runs migrations, seeds demo data if miss
 cd django_app
 pip install -r requirements.txt
 python manage.py migrate
-python seed_data.py
 python api/seed_api_data.py
 python manage.py runserver 127.0.0.1:8000
 ```
@@ -82,8 +84,7 @@ Open **`http://localhost:5173`** in your browser.
 | **Patient** | `user@hemocare.org` | `UserPassword123!` | `/patient/dashboard` |
 | **Doctor** | `dr.sharma@hemocare.org` | `doctor123` | `/doctor/dashboard` |
 | **Hospital** | `hospital@aiims.edu` | `HospitalPassword123!` | `/staff-login` |
-| **Admin** | `admin@bloodbank.org` | `AdminPassword123!` | `/staff-login` |
-| **Django Admin** | `admin` | `admin123` | `http://127.0.0.1:8000/admin/` |
+| **Admin** | `admin@bloodbank.org` | `AdminPassword123!` | `/staff-login` & `http://127.0.0.1:8000/admin/` |
 
 ---
 

@@ -39,14 +39,7 @@ export const PatientReports: React.FC = () => {
       if (res.data?.success) {
         setReports(res.data.reports || []);
       }
-    } catch {
-      try {
-        const res = await axiosClient.get<{ success: boolean; reports: Report[] }>('/user/reports');
-        if (res.data?.success) {
-          setReports(res.data.reports || []);
-        }
-      } catch {}
-    } finally {
+    } catch {} finally {
       setLoading(false);
     }
   };
@@ -100,7 +93,7 @@ export const PatientReports: React.FC = () => {
   const handleDeleteReport = async (id: string) => {
     if (!confirm('Are you sure you want to remove this report record?')) return;
     try {
-      await axiosClient.delete(`/user/reports/${id}`);
+      await axiosClient.delete(`/patient/reports/${id}`);
       setReports((prev) => prev.filter((r) => r.id !== id));
     } catch {}
   };

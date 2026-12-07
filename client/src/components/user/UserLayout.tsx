@@ -44,15 +44,7 @@ export const UserLayout: React.FC = () => {
         setUnreadCount(res.data.unreadCount || 0);
         setNotifications(res.data.notifications || []);
       }
-    } catch {
-      try {
-        const res = await axiosClient.get<{ success: boolean; unreadCount: number; notifications: Notification[] }>('/user/notifications');
-        if (res.data?.success) {
-          setUnreadCount(res.data.unreadCount || 0);
-          setNotifications(res.data.notifications || []);
-        }
-      } catch {}
-    }
+    } catch {}
   };
 
   const navItems = [
@@ -136,13 +128,7 @@ export const UserLayout: React.FC = () => {
         prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString(), read_at: new Date().toISOString() } : n))
       );
       setUnreadCount((prev) => Math.max(0, prev - 1));
-    } catch {
-      try {
-        await axiosClient.patch(`/user/notifications/${id}/read`);
-        setNotifications((prev) => (prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n))));
-        setUnreadCount((prev) => Math.max(0, prev - 1));
-      } catch {}
-    }
+    } catch {}
   };
 
   return (

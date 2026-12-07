@@ -64,15 +64,13 @@ const AppContent: React.FC = () => {
           <Route path="/" element={<PatientLogin />} />
           <Route path="/login" element={<PatientLogin />} />
           <Route path="/patient/login" element={<PatientLogin />} />
-          <Route path="/user/login" element={<PatientLogin />} />
 
-          {/* Staff & Clinical Access Portal (Hospital | Admin | Donor) */}
+          {/* Staff & Clinical Access Portal (Doctor | Hospital | Admin) */}
           <Route path="/staff-login" element={<StaffLogin />} />
 
           {/* Registration & Password Reset */}
           <Route path="/register" element={<PatientRegister />} />
           <Route path="/patient/register" element={<PatientRegister />} />
-          <Route path="/user/register" element={<PatientRegister />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
 
           {/* Dedicated DOCTOR Portal (Clean clinical workspace, no patient-only features) */}
@@ -117,22 +115,6 @@ const AppContent: React.FC = () => {
           {/* Unified Patient/User Portal Features */}
           <Route element={<ProtectedRoute allowedRoles={['USER', 'PATIENT', 'DONOR', 'ADMIN']} />}>
             <Route path="/patient" element={<UserLayout />}>
-              <Route index element={<Navigate to="/patient/dashboard" replace />} />
-              <Route path="dashboard" element={<PatientDashboard />} />
-              <Route path="reports" element={<PatientReports />} />
-              <Route path="doctors" element={<PatientDoctors />} />
-              <Route path="meetings" element={<PatientMeetings />} />
-              <Route path="chatbot" element={<PatientChatbot />} />
-              <Route path="medicines" element={<PatientMedicines />} />
-              <Route path="orders" element={<PatientOrders />} />
-              <Route path="camps" element={<PatientCamps />} />
-              <Route path="blood-bank" element={<BloodBankPortal />} />
-              <Route path="notifications" element={<PatientNotifications />} />
-              <Route path="profile" element={<PatientProfile />} />
-            </Route>
-
-            {/* Backwards compatibility aliases for /user/* -> /patient/* */}
-            <Route path="/user" element={<UserLayout />}>
               <Route index element={<Navigate to="/patient/dashboard" replace />} />
               <Route path="dashboard" element={<PatientDashboard />} />
               <Route path="reports" element={<PatientReports />} />
